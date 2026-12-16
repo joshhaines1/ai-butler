@@ -1,7 +1,8 @@
-import { Bookmark, History, RotateCcw, Trash2, Undo2 } from 'lucide-react';
+import { RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAction, useGarmentMap, useGarments, useLooks, useWears } from '@/app/data';
+import { Art } from '@/components/Art';
 import { OutfitPhotos } from '@/components/OutfitPhotos';
 import { useToast } from '@/components/toast';
 import { Button, Choice, Confirm, Empty, Loading, PageHeader, buttonClass } from '@/components/ui';
@@ -19,6 +20,7 @@ export function LooksPage() {
       <PageHeader title="Looks" />
       <div className="mb-6">
         <Choice
+          segmented
           hideLabel
           label="Show"
           options={[{ value: 'saved', label: 'Saved' }, { value: 'history', label: 'History' }]}
@@ -40,7 +42,7 @@ function WearAgain({ ids }: { ids: string[] }) {
   });
   if (!ready) return <p className="py-3 text-xs text-muted">Not all of this is available right now.</p>;
   return (
-    <Button disabled={busy} onClick={() => void wear({ garmentIds: ids, wornAt: new Date(), context: null })}>
+    <Button className="px-4 whitespace-nowrap" disabled={busy} onClick={() => void wear({ garmentIds: ids, wornAt: new Date(), context: null })}>
       <RotateCcw size={16} />
       Wear again
     </Button>
@@ -57,7 +59,7 @@ function Saved() {
   if (!looks || !closet) return <Loading />;
   if (!looks.length) {
     return (
-      <Empty icon={<Bookmark />} title="No saved looks yet" actions={<Link to="/" className={buttonClass()}>Get outfit ideas</Link>}>
+      <Empty art={<Art pieces={[['suit', 'navy'], ['tie', 'burgundy'], ['loafer', 'brown']]} className="h-full" />} title="No saved looks yet" actions={<Link to="/" className={buttonClass()}>Get outfit ideas</Link>}>
         Tap Save on an outfit you like and it’ll wait for you here.
       </Empty>
     );
@@ -65,10 +67,10 @@ function Saved() {
   return (
     <ul aria-label="Saved looks" className="grid gap-3 lg:grid-cols-2">
       {looks.map((look) => (
-        <li key={look.id} className="space-y-3 rounded-3xl border border-line p-4">
-          <h2 className="font-semibold">{look.name}</h2>
+        <li key={look.id} className="card grid grid-cols-[minmax(0,45%)_minmax(0,1fr)] items-center gap-4 p-3">
           <OutfitPhotos ids={look.garmentIds} garments={garments} />
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-col items-start gap-2 py-1">
+            <h2 className="max-w-full leading-snug font-semibold break-words">{look.name}</h2>
             <WearAgain ids={look.garmentIds} />
             <Confirm
               trigger={<Button variant="ghost"><Trash2 size={16} />Remove</Button>}
@@ -103,7 +105,7 @@ function WearHistory() {
   if (!events || !closet) return <Loading />;
   if (!events.length) {
     return (
-      <Empty icon={<History />} title="No history yet" actions={<Link to="/" className={buttonClass()}>Get dressed</Link>}>
+      <Empty art={<Art pieces={[['coat', 'brown'], ['scarf', 'gray'], ['boot', 'brown']]} className="h-full" />} title="No history yet" actions={<Link to="/" className={buttonClass()}>Get dressed</Link>}>
         What you wear is logged here, so your butler can avoid repeats.
       </Empty>
     );
@@ -118,14 +120,14 @@ function WearHistory() {
             <h2 className="mb-2 font-semibold">{longDate(date)}</h2>
             <ul className="grid gap-3 lg:grid-cols-2">
               {list.map((event) => (
-                <li key={event.id} className="space-y-3 rounded-3xl border border-line p-4">
-                  <p className="text-sm text-muted">
-                    {event.wornAt > now && <strong className="text-ink">Planned · </strong>}
-                    {shortTime(new Date(event.wornAt))}
-                    {event.context && ` · ${humanize(event.context.occasion)}`}
-                  </p>
+                <li key={event.id} className="card grid grid-cols-[minmax(0,45%)_minmax(0,1fr)] items-center gap-4 p-3">
                   <OutfitPhotos ids={event.garmentIds} garments={garments} />
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex min-w-0 flex-col items-start gap-2 py-1">
+                    <p className="text-sm text-muted">
+                      {event.wornAt > now && <strong className="text-ink">Planned · </strong>}
+                      {shortTime(new Date(event.wornAt))}
+                      {event.context && ` · ${humanize(event.context.occasion)}`}
+                    </p>
                     <WearAgain ids={event.garmentIds} />
                     <Button variant="ghost" disabled={undo.isPending} onClick={() => undo.mutate(event.id, { onSuccess: () => toast('Undone.') })}>
                       <Undo2 size={16} />

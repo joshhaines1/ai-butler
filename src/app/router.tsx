@@ -40,7 +40,7 @@ function NotFound() {
   return (
     <>
       <PageHeader title="Page not found" />
-      <Empty icon="?" title="There’s nothing at this address" actions={<Link to="/" className={buttonClass()}>Back to Today</Link>} />
+      <Empty title="There’s nothing at this address" actions={<Link to="/" className={buttonClass()}>Back to Today</Link>} />
     </>
   );
 }

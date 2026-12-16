@@ -1,7 +1,7 @@
 import type { Profile } from '@/domain/schemas';
 import { colorOptions, fitOptions } from '@/lib/options';
 import { CitySearch } from './CitySearch';
-import { Button, Choice, MultiChoice, OptionalChoice, TextArea, TextField } from './ui';
+import { Button, Choice, ChoiceField, MultiField, OptionalField, TextArea, TextField } from './ui';
 
 interface Props {
   value: Profile;
@@ -33,19 +33,21 @@ export function StyleFields({ value, change }: Props) {
         value={value.style}
         onValue={(style) => change({ style })}
       />
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 items-end gap-2">
         {([['top', 'Top size'], ['bottom', 'Bottom size'], ['shoe', 'Shoe size']] as const).map(([key, label]) => (
           <TextField key={key} label={label} maxLength={40} value={value.sizes[key]} onValue={(size) => change({ sizes: { ...value.sizes, [key]: size } })} />
         ))}
       </div>
-      <OptionalChoice label="Preferred fit" options={fitOptions} value={value.fit} onChange={(fit) => change({ fit })} />
-      <MultiChoice
+      <OptionalField label="Preferred fit" options={fitOptions} value={value.fit} onChange={(fit) => change({ fit })} />
+      <MultiField
+        empty="No preference"
         label="Colors you like"
         options={colorOptions}
         value={value.likedColors}
         onChange={(liked) => change({ likedColors: liked, avoidedColors: value.avoidedColors.filter((c) => !liked.includes(c)) })}
       />
-      <MultiChoice
+      <MultiField
+        empty="None"
         label="Colors to avoid"
         options={colorOptions}
         value={value.avoidedColors}
@@ -58,15 +60,15 @@ export function StyleFields({ value, change }: Props) {
 export function ComfortFields({ value, change }: Props) {
   return (
     <div className="space-y-5">
-      <Choice
+      <ChoiceField
         label="Do you run hot or cold?"
         options={[{ value: 'runs_cold', label: 'I run cold' }, { value: 'neutral', label: 'Neither' }, { value: 'runs_hot', label: 'I run hot' }]}
         value={value.temperatureTendency}
         onChange={(temperatureTendency) => change({ temperatureTendency })}
       />
-      <Choice label="Temperature units" options={[{ value: 'F', label: '°F' }, { value: 'C', label: '°C' }]} value={value.units} onChange={(units) => change({ units })} />
+      <Choice segmented label="Temperature units" options={[{ value: 'F', label: '°F' }, { value: 'C', label: '°C' }]} value={value.units} onChange={(units) => change({ units })} />
       {value.home && (
-        <p className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-soft py-1.5 pr-1.5 pl-4 text-sm">
+        <p className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-soft py-1.5 pr-1.5 pl-4 text-sm">
           <span>Home: <strong>{value.home.name}</strong></span>
           <Button variant="ghost" onClick={() => change({ home: null })}>Remove</Button>
         </p>

@@ -1,4 +1,4 @@
-import { ArrowLeft, Shirt, Trash2 } from 'lucide-react';
+import { ArrowLeft, Trash2 } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useAction, useGarments, useWearStats } from '@/app/data';
 import { useUser } from '@/app/session';
@@ -7,7 +7,7 @@ import { GarmentForm } from '@/components/GarmentForm';
 import { Photo } from '@/components/Photo';
 import { PreferencePicker } from '@/components/PreferencePicker';
 import { useToast } from '@/components/toast';
-import { Button, Choice, Confirm, Empty, Loading, PageHeader, buttonClass } from '@/components/ui';
+import { Button, ChoiceField, Confirm, Empty, Loading, PageHeader, buttonClass } from '@/components/ui';
 import { displayName } from '@/domain/garments';
 import type { Garment, GarmentPatch } from '@/domain/schemas';
 import { shortDate } from '@/lib/format';
@@ -22,7 +22,7 @@ export function ItemPage() {
     return (
       <>
         <PageHeader title="Not found" />
-        <Empty icon={<Shirt />} title="That piece isn’t in your closet" actions={<Link to="/closet" className={buttonClass()}>Back to closet</Link>} />
+        <Empty title="That piece isn’t in your closet" actions={<Link to="/closet" className={buttonClass()}>Back to closet</Link>} />
       </>
     );
   }
@@ -46,7 +46,7 @@ function ItemEditor({ garment }: { garment: Garment }) {
     <>
       <Button
         variant="ghost"
-        className="mb-3 -ml-4"
+        className="mb-1 -ml-4"
         // Going back keeps the closet's filters and scroll position.
         onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/closet'))}
       >
@@ -55,13 +55,13 @@ function ItemEditor({ garment }: { garment: Garment }) {
       </Button>
       <PageHeader title={name} sub="Changes save as you make them." />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-10">
-        <div className="space-y-4 lg:sticky lg:top-6">
-          <Photo id={garment.imageId} size="full" fit="contain" alt={name} className="aspect-[3/4] max-h-[60dvh] w-full rounded-3xl border border-line" />
-          <dl className="grid grid-cols-2 gap-3 rounded-2xl bg-soft p-4 text-sm">
+      <div className="grid items-start gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-6 lg:gap-10">
+        <div className="rounded-2xl bg-board p-1.5 md:sticky md:top-22">
+          <Photo id={garment.imageId} size="full" fit="contain" alt={name} className="h-[34dvh] w-full rounded-xl md:h-[min(52dvh,520px)]" />
+          <dl className="grid grid-cols-2 gap-3 px-3 py-3 text-sm">
             <div>
               <dt className="text-muted">Times worn</dt>
-              <dd className="text-lg font-semibold">{stats?.count ?? 0}</dd>
+              <dd className="text-lg font-semibold tabular-nums">{stats?.count ?? 0}</dd>
             </div>
             <div>
               <dt className="text-muted">Last worn</dt>
@@ -70,13 +70,15 @@ function ItemEditor({ garment }: { garment: Garment }) {
           </dl>
         </div>
 
-        <div className="min-w-0 space-y-6">
-          <PreferencePicker preference={value.preference} pinned={value.pinned} onChange={change} />
-          <Choice label="Status" options={statusOptions} value={value.status} onChange={(status) => change({ status })} />
-          <div className="border-t border-line pt-6">
+        <div className="min-w-0 space-y-4">
+          <div className="card space-y-4 p-4 md:p-6">
+            <PreferencePicker preference={value.preference} pinned={value.pinned} onChange={change} />
+            <ChoiceField label="Status" options={statusOptions} value={value.status} onChange={(status) => change({ status })} />
+          </div>
+          <div className="card p-4 md:p-6">
             <GarmentForm expanded imageId={garment.imageId} value={value} onChange={(patch) => change(patch as Partial<Garment>)} />
           </div>
-          <div className="border-t border-line pt-6">
+          <div>
             <Confirm
               trigger={<Button variant="danger"><Trash2 size={17} />Delete this piece</Button>}
               title={`Delete “${name}”?`}

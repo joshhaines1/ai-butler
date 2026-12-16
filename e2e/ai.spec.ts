@@ -42,7 +42,7 @@ test('1. typing during analysis wins, on screen and in the database', async ({ p
   await settled(page);
 
   await expect(nameBox(page)).toHaveValue('MY OWN WORDS');
-  await expect(page.getByRole('radio', { name: 'Bottom', exact: true })).toBeChecked();
+  await expect(page.getByLabel('Category', { exact: true })).toHaveValue('bottom');
   const jeans = (await drafts(page)).find((d) => d.category === 'bottom')!;
   expect(jeans).toMatchObject({ name: 'MY OWN WORDS', subcategory: 'jeans', fieldSource: { name: 'user', category: 'ai' } });
   await page.reload();
@@ -65,8 +65,8 @@ test('2. apply to the rest leaves correct guesses', async ({ page }) => {
   await begin(page);
   await upload(page, GREEN, NAVY);
   await settled(page);
-  await expect(page.getByRole('button', { name: 'Sweatshirt' })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Sweater' }).click();
+  await expect(page.getByLabel('Type', { exact: true })).toHaveValue('sweatshirt');
+  await page.getByLabel('Type', { exact: true }).selectOption('sweater');
   await page.getByRole('button', { name: 'Apply to the rest' }).click();
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await expect(page.getByText(/Nothing to change/)).toBeVisible();
@@ -79,7 +79,7 @@ test('2. guesses are replaced only on request', async ({ page }) => {
   await begin(page);
   await upload(page, GREEN, NAVY);
   await settled(page);
-  await page.getByRole('button', { name: 'Sweater' }).click();
+  await page.getByLabel('Type', { exact: true }).selectOption('sweater');
   await page.getByRole('button', { name: 'Apply to the rest' }).click();
   await page.getByRole('button', { name: 'Replace AI guesses too' }).click();
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
@@ -90,7 +90,7 @@ test('3. correcting the type keeps the AI’s ratings', async ({ page }) => {
   await begin(page);
   await upload(page, GREEN);
   await settled(page);
-  await page.getByRole('button', { name: 'Hoodie' }).click();
+  await page.getByLabel('Type', { exact: true }).selectOption('hoodie');
   await expect.poll(async () => (await drafts(page))[0]!.subcategory).toBe('hoodie');
   expect((await drafts(page))[0]).toMatchObject({ warmth: 5, formality: 1 });
 });
@@ -132,10 +132,10 @@ test('6. the AI hears the user’s description', async ({ page }) => {
   expect(await page.evaluate(() => window.fakeAI.calls[0]!.hint)).toBe('');
 
   const words = 'my old college crewneck';
-  await page.getByLabel('Describe it (optional)').fill(words);
+  await page.getByLabel('Description').fill(words);
   await page.getByRole('button', { name: 'Update guesses with my description' }).click();
   await expect(nameBox(page)).toHaveValue(`AI: ${words}`);
-  await expect(page.getByLabel('Describe it (optional)')).toHaveValue(words);
+  await expect(page.getByLabel('Description')).toHaveValue(words);
   await expect(page.getByRole('button', { name: 'Update guesses with my description' })).toHaveCount(0);
 });
 
@@ -221,8 +221,10 @@ test('two tabs don’t analyze the same photo twice', async ({ page, context }) 
 for (const scheme of ['light', 'dark'] as const) {
   test(`tagging is accessible in ${scheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await page.addInitScript((theme) => localStorage.setItem('butler.theme', theme), scheme);
     await begin(page, { delay: 5000 });
     const scan = async (where: string) => {
+      await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
       expect.soft(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join()}`), where).toEqual([]);
       await expectNoSideScroll(page);
@@ -232,7 +234,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await settled(page);
     await expect(page.getByText('AI guess').first()).toBeVisible();
     await scan('guessed');
-    await page.getByRole('button', { name: 'Pick from photo' }).click();
+    await page.getByRole('button', { name: 'Pick a color from the photo' }).click();
     await expect(page.getByTestId('picked-hex')).toBeVisible();
     await scan('eyedropper');
   });

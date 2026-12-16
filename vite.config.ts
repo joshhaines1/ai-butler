@@ -20,8 +20,8 @@ export default defineConfig({
         description: 'Dressed for the day, from what you already own.',
         display: 'standalone',
         start_url: '/',
-        theme_color: '#222526',
-        background_color: '#222526',
+        theme_color: '#f4f8fc',
+        background_color: '#f4f8fc',
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },

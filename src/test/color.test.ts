@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { familyOf, fromHex, measureColors, rgbToLab, sampleAt, type Pixels } from '@/domain/color';
+import { byProminence, familyOf, fromHex, garmentShades, measureColors, rgbToLab, sampleAt, type Pixels } from '@/domain/color';
 import { COLOR_FAMILIES, COLOR_HEX } from '@/domain/vocab';
 
 type Paint = (x: number, y: number) => string;
@@ -135,4 +135,23 @@ describe('color names', () => {
     ['#101010', 'black'], ['#fafafa', 'white'], ['#848688', 'gray'], ['#f08080', 'pink'], ['#8e1b1b', 'red'],
     ['#5a5f3a', 'olive'], ['#6b4423', 'brown'], ['#117777', 'teal'], ['#e67e22', 'orange'], ['#65203a', 'burgundy'],
   ])('calls %s %s', (hex, family) => expect(familyOf(hex)).toBe(family));
+});
+
+describe('color order', () => {
+  // Navy covers most of it, then red, then yellow.
+  const striped = scene((x, y) => (!torso(x, y) ? '#ffffff' : y < 225 ? '#25365a' : y < 305 ? '#c63b3b' : '#e8c648'));
+  const colors = (...hexes: string[]) => hexes.map((hex) => ({ family: familyOf(hex), hex, source: 'eyedropper' as const }));
+
+  it('runs from most to least prominent, whatever order they were added in', () => {
+    expect(byProminence(colors('#e8c648', '#c63b3b', '#25365a'), garmentShades(striped)).map((c) => c.hex))
+      .toEqual(['#25365a', '#c63b3b', '#e8c648']);
+  });
+  it('puts colors that aren’t in the photo last, in the order added', () => {
+    expect(byProminence(colors('#e8a0b2', '#3f6b4a', '#c63b3b'), garmentShades(striped)).map((c) => c.hex))
+      .toEqual(['#c63b3b', '#e8a0b2', '#3f6b4a']);
+  });
+  it('matches a swatch to its color by name', () => {
+    const navy = scene(on('#141c30', '#ffffff'));
+    expect(byProminence(colors(COLOR_HEX.pink, COLOR_HEX.navy), garmentShades(navy))[0]!.family).toBe('navy');
+  });
 });

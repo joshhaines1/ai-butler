@@ -1,21 +1,21 @@
 import { ChevronDown, X } from 'lucide-react';
-import { AlertDialog, Dialog, RadioGroup } from 'radix-ui';
+import { AlertDialog, Dialog, Popover, RadioGroup } from 'radix-ui';
 import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from 'react';
 
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ');
 
 const VARIANT = {
-  primary: 'bg-coral text-graphite font-semibold hover:brightness-105',
-  secondary: 'border border-control text-ink font-medium hover:bg-soft',
+  primary: 'border border-primary-edge bg-primary text-graphite font-semibold hover:bg-primary-hover',
+  secondary: 'border border-line bg-surface text-ink font-medium hover:bg-soft',
   ghost: 'text-ink font-medium hover:bg-soft',
-  danger: 'border border-danger text-danger font-medium hover:bg-soft',
+  danger: 'border border-line bg-surface text-danger font-medium hover:bg-soft',
 };
 type Variant = keyof typeof VARIANT;
 
 export const buttonClass = (variant: Variant = 'secondary', extra?: string) =>
   cx(
-    'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[15px] transition',
-    'disabled:opacity-45 disabled:hover:brightness-100',
+    'press inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[15px] [&_svg]:shrink-0',
+    'disabled:border-dashed disabled:border-control disabled:bg-transparent disabled:text-muted',
     VARIANT[variant],
     extra,
   );
@@ -30,7 +30,7 @@ export function IconButton({ label, className, type = 'button', ...props }: Comp
       type={type}
       aria-label={label}
       title={label}
-      className={cx('inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-soft disabled:opacity-40', className)}
+      className={cx('press inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-soft disabled:text-muted', className)}
       {...props}
     />
   );
@@ -41,7 +41,7 @@ export function Field({ label, hint, children }: { label: string; hint?: ReactNo
   const hintId = hint ? `${id}-hint` : undefined;
   return (
     <div className="min-w-0 space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-medium">{label}</label>
+      <label id={`${id}-label`} htmlFor={id} className="block text-sm font-medium">{label}</label>
       {children(id, hintId)}
       {hint && <p id={hintId} className="text-xs text-muted">{hint}</p>}
     </div>
@@ -98,36 +98,39 @@ export interface Option<T extends string> {
 }
 
 const Swatch = ({ color }: { color: string }) => (
-  <span aria-hidden className="size-4 rounded-full border border-control" style={{ background: color }} />
+  <span aria-hidden className="size-4 shrink-0 rounded-full border border-control" style={{ background: color }} />
 );
 
 interface ChoiceProps<T extends string> {
   label: string;
   hideLabel?: boolean;
-  hint?: string;
   options: readonly Option<T>[];
   value: T | null;
   onChange(value: NoInfer<T>): void;
-  scroll?: boolean;
+  /** Joined up, for two or three short options. */
+  segmented?: boolean;
 }
 
 /** Pick exactly one. */
-export function Choice<T extends string>({ label, hideLabel, hint, options, value, onChange, scroll }: ChoiceProps<T>) {
+export function Choice<T extends string>({ label, hideLabel, options, value, onChange, segmented }: ChoiceProps<T>) {
   const id = useId();
   return (
     <div className="min-w-0">
-      <p id={id} className={hideLabel ? 'sr-only' : 'mb-2 text-sm font-medium'}>
-        {label}
-        {hint && <span className="ml-2 font-normal text-muted">{hint}</span>}
-      </p>
+      <p id={id} className={hideLabel ? 'sr-only' : 'mb-2 text-sm font-medium'}>{label}</p>
       <RadioGroup.Root
         aria-labelledby={id}
         value={value ?? ''}
         onValueChange={(next) => onChange(next as T)}
-        className={cx('flex gap-2', scroll ? 'no-scrollbar -mx-4 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0' : 'flex-wrap')}
+        className={segmented ? 'grid max-w-sm auto-cols-fr grid-flow-col gap-1 rounded-full bg-soft p-1' : 'flex flex-wrap gap-2'}
       >
         {options.map((option) => (
-          <RadioGroup.Item key={option.value} value={option.value} className="chip">
+          <RadioGroup.Item
+            key={option.value}
+            value={option.value}
+            className={segmented
+              ? 'min-h-11 rounded-full border border-transparent px-2 text-sm leading-tight aria-checked:border-selected-line aria-checked:bg-surface aria-checked:font-semibold'
+              : 'chip'}
+          >
             {option.swatch && <Swatch color={option.swatch} />}
             {option.label}
           </RadioGroup.Item>
@@ -175,22 +178,92 @@ export function MultiChoice<T extends string>({ label, hint, options, value, onC
   );
 }
 
-/** Pick one or none. */
-export function OptionalChoice<T extends string>({ label, hint, options, value, onChange }: {
+/** A dropdown for one value. */
+export function ChoiceField<T extends string>({ label, hint, options, value, onChange, placeholder = 'Choose one' }: {
+  label: string;
+  hint?: string;
+  options: readonly Option<T>[];
+  value: T | null;
+  onChange(value: NoInfer<T>): void;
+  placeholder?: string;
+}) {
+  return (
+    <Field label={label} hint={hint}>
+      {(id, hintId) => (
+        <Select id={id} aria-describedby={hintId} value={value ?? ''} onChange={(event) => onChange(event.target.value as T)}>
+          {value === null && <option value="" disabled>{placeholder}</option>}
+          {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </Select>
+      )}
+    </Field>
+  );
+}
+
+/** A dropdown for one value or none. */
+export function OptionalField<T extends string>({ label, hint, options, value, onChange, empty = 'Not set' }: {
   label: string;
   hint?: string;
   options: readonly Option<T>[];
   value: T | null;
   onChange(value: NoInfer<T> | null): void;
+  empty?: string;
 }) {
   return (
-    <MultiChoice
-      label={label}
-      hint={hint}
-      options={options}
-      value={value ? [value] : []}
-      onChange={(next) => onChange(next.find((v) => v !== value) ?? null)}
-    />
+    <Field label={label} hint={hint}>
+      {(id, hintId) => (
+        <Select id={id} aria-describedby={hintId} value={value ?? ''} onChange={(event) => onChange((event.target.value || null) as T | null)}>
+          <option value="">{empty}</option>
+          {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </Select>
+      )}
+    </Field>
+  );
+}
+
+/** A dropdown for any number of values. A native multiple select is a list box on desktop. */
+export function MultiField<T extends string>({ label, hint, options, value, onChange, empty = 'Not set' }: MultiProps<T> & { empty?: string }) {
+  return (
+    <Field label={label} hint={hint}>
+      {(id, hintId) => (
+        // Modal, so it can scroll inside a sheet and an outside tap only closes it.
+        <Popover.Root modal>
+          <Popover.Trigger
+            id={id}
+            aria-labelledby={`${id}-label ${id}-value`}
+            aria-describedby={hintId}
+            className="field flex items-center justify-between gap-2 text-left text-[16px]"
+          >
+            <span id={`${id}-value`} className="truncate">
+              {options.filter((option) => value.includes(option.value)).map((option) => option.label).join(', ') || empty}
+            </span>
+            <ChevronDown aria-hidden size={18} className="shrink-0 text-muted" />
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Content
+              aria-label={label}
+              align="start"
+              sideOffset={4}
+              collisionPadding={8}
+              className="popover z-[60] max-h-[min(20rem,var(--radix-popover-content-available-height))] w-(--radix-popover-trigger-width) min-w-52 overflow-y-auto overscroll-contain rounded-xl bg-surface p-1 text-ink shadow-[0_10px_32px_rgb(34_37_38/0.18)]"
+            >
+              {options.map((option) => (
+                <label key={option.value} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 hover:bg-soft">
+                  <input
+                    type="checkbox"
+                    className="size-5 shrink-0 cursor-pointer accent-ink"
+                    checked={value.includes(option.value)}
+                    onChange={(event) =>
+                      onChange(event.target.checked ? [...value, option.value] : value.filter((v) => v !== option.value))}
+                  />
+                  {option.swatch && <Swatch color={option.swatch} />}
+                  {option.label}
+                </label>
+              ))}
+            </Popover.Content>
+          </Popover.Portal>
+        </Popover.Root>
+      )}
+    </Field>
   );
 }
 
@@ -199,33 +272,34 @@ export function PageHeader({ title, sub, actions }: { title: string; sub?: React
     document.title = `${title} · AI Butler`;
   }, [title]);
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-3 md:mb-8">
-      <div className="min-w-0">
-        <h1 className="text-[28px] leading-tight font-semibold tracking-tight break-words md:text-4xl">{title}</h1>
-        {sub && <p className="mt-1.5 text-[15px] text-muted">{sub}</p>}
+    // On phones the settings button sits in the top right corner, so leave it room.
+    <header className="mb-3 flex flex-wrap items-start justify-between gap-x-3 gap-y-2 pr-12 md:mb-8 md:items-end md:pr-0">
+      <div className="min-w-0 max-w-full">
+        <h1 className="pt-1 text-[26px] leading-8 font-semibold tracking-[-0.02em] break-words min-[360px]:text-[28px] min-[360px]:leading-9 md:text-[36px] md:leading-[44px]">{title}</h1>
+        {sub && <p className="mt-1 text-[15px] text-muted">{sub}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </header>
   );
 }
 
-export function Empty({ icon, title, children, actions }: { icon: ReactNode; title: string; children?: ReactNode; actions?: ReactNode }) {
+export function Empty({ art, title, children, actions }: { art?: ReactNode; title: string; children?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-3xl bg-soft px-6 py-14 text-center">
-      <div aria-hidden className="mb-4 flex size-14 items-center justify-center rounded-full bg-panel">{icon}</div>
-      <h2 className="text-lg font-semibold">{title}</h2>
-      {children && <p className="mt-1.5 max-w-sm text-[15px] text-muted">{children}</p>}
+    <div className="flex flex-col items-center rounded-2xl bg-surface px-5 py-8 text-center md:py-16">
+      {art && <div className="mb-4 h-28 max-w-full md:h-40">{art}</div>}
+      <h2 className="text-xl font-semibold tracking-[-0.01em]">{title}</h2>
+      {children && <p className="mt-2 max-w-sm text-[15px] leading-relaxed text-muted">{children}</p>}
       {actions && <div className="mt-6 flex flex-wrap justify-center gap-2">{actions}</div>}
     </div>
   );
 }
 
 export function Notice({ children, role, className }: { children: ReactNode; role?: 'alert' | 'status'; className?: string }) {
-  return <div role={role} className={cx('rounded-2xl border border-line bg-soft px-4 py-3 text-sm leading-relaxed', className)}>{children}</div>;
+  return <div role={role} className={cx('rounded-2xl bg-soft px-4 py-3 text-sm leading-relaxed', className)}>{children}</div>;
 }
 
 export function Loading() {
-  return <p role="status" className="py-20 text-center text-sm text-muted">Loading…</p>;
+  return <p role="status" className="loading py-20 text-center text-sm text-muted">Loading…</p>;
 }
 
 interface SheetProps {
@@ -244,7 +318,7 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
+        <Dialog.Overlay className="overlay fixed inset-0 z-50 bg-scrim" />
         <Dialog.Content
           {...(description ? {} : { 'aria-describedby': undefined })}
           onOpenAutoFocus={() => {
@@ -254,11 +328,11 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
             event.preventDefault();
             opener.current?.focus({ preventScroll: true });
           }}
-          className="fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-3xl bg-bg pb-[env(safe-area-inset-bottom)] text-ink shadow-xl focus:outline-none md:inset-auto md:top-1/2 md:left-1/2 md:w-[min(560px,92vw)] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-3xl"
+          className="sheet fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-[20px] bg-bg pb-[env(safe-area-inset-bottom)] text-ink shadow-[0_12px_40px_rgb(34_37_38/0.18)] focus:outline-none md:inset-auto md:top-1/2 md:left-1/2 md:w-[min(560px,92vw)] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[20px]"
         >
           <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
             <div className="min-w-0 pt-2">
-              <Dialog.Title className="text-lg font-semibold">{title}</Dialog.Title>
+              <Dialog.Title className="text-xl leading-7 font-semibold tracking-[-0.01em]">{title}</Dialog.Title>
               {description && <Dialog.Description className="mt-1 text-sm text-muted">{description}</Dialog.Description>}
             </div>
             <Dialog.Close asChild>
@@ -266,7 +340,7 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
             </Dialog.Close>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-1 pb-5">{children}</div>
-          {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
+          {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line bg-surface px-5 py-3 md:rounded-b-[20px]">{footer}</div>}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -284,8 +358,8 @@ export function Confirm({ trigger, title, description, action, onConfirm }: {
     <AlertDialog.Root>
       <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger>
       <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
-        <AlertDialog.Content className="fixed top-1/2 left-1/2 z-50 w-[min(420px,90vw)] -translate-x-1/2 -translate-y-1/2 rounded-3xl bg-bg p-6 text-ink shadow-xl">
+        <AlertDialog.Overlay className="overlay fixed inset-0 z-50 bg-scrim" />
+        <AlertDialog.Content className="dialog fixed top-1/2 left-1/2 z-50 w-[min(420px,90vw)] -translate-x-1/2 -translate-y-1/2 rounded-[20px] bg-surface p-6 text-ink shadow-[0_12px_40px_rgb(34_37_38/0.18)]">
           <AlertDialog.Title className="text-lg font-semibold">{title}</AlertDialog.Title>
           <AlertDialog.Description className="mt-2 text-sm leading-relaxed text-muted">{description}</AlertDialog.Description>
           <div className="mt-6 flex justify-end gap-2">

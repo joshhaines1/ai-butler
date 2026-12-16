@@ -133,8 +133,8 @@ function medianRGB(members: number[], rgbs: RGB[]): RGB {
     Uint8Array.from(members, (i) => rgbs[i]![channel]!).sort()[Math.floor(members.length / 2)]!) as RGB;
 }
 
-/** One or two colors, main first. Empty only when there are no visible pixels. */
-export function measureColors({ width, height, data }: Pixels, box: Box | null = null): Color[] {
+/** The pixels that are the garment rather than its background. */
+function findGarment({ width, height, data }: Pixels, box: Box | null) {
   const left = Math.min(width - 1, Math.floor((box?.x ?? 0) * width));
   const top = Math.min(height - 1, Math.floor((box?.y ?? 0) * height));
   const spanX = Math.max(1, Math.min(width - left, Math.round((box?.width ?? 1) * width)));
@@ -143,7 +143,7 @@ export function measureColors({ width, height, data }: Pixels, box: Box | null =
   const step = Math.max(1, Math.ceil(Math.max(spanX, spanY) / SAMPLE_EDGE));
   const w = Math.ceil(spanX / step);
   const h = Math.ceil(spanY / step);
-  if (!w || !h || !data.length) return [];
+  if (!w || !h || !data.length) return null;
 
   const rgbs: RGB[] = [];
   const labs: Lab[] = [];
@@ -218,6 +218,14 @@ export function measureColors({ width, height, data }: Pixels, box: Box | null =
     garment = parts.filter((part) => part.length >= biggest * 0.2).flat();
   }
 
+  return { garment, labs, rgbs };
+}
+
+/** One or two colors, most prominent first. Empty only when there are no visible pixels. */
+export function measureColors(pixels: Pixels, box: Box | null = null): Color[] {
+  const found = findGarment(pixels, box);
+  if (!found) return [];
+  const { garment, labs, rgbs } = found;
   return group(garment, labs, rgbs, sameFabric)
     .slice(0, 2)
     .filter((g, i) => i === 0 || g.members.length >= garment.length * SECOND_COLOR_SHARE)
@@ -225,6 +233,51 @@ export function measureColors({ width, height, data }: Pixels, box: Box | null =
       const hex = toHex(medianRGB(members, rgbs));
       return { family: familyOf(hex), hex, source: 'photo' };
     });
+}
+
+export interface Shade {
+  lab: Lab;
+  family: ColorFamily;
+  count: number;
+}
+
+/** How much of each shade the garment has: all that's needed to rank its colors. */
+export function garmentShades(pixels: Pixels): Shade[] {
+  const found = findGarment(pixels, null);
+  if (!found) return [];
+  const { garment, labs, rgbs } = found;
+  const shades = new Map<number, Shade>();
+  for (const i of garment) {
+    const [r, g, b] = rgbs[i]!;
+    const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+    const shade = shades.get(key);
+    if (shade) shade.count++;
+    else shades.set(key, { lab: labs[i]!, family: familyOf(toHex(rgbs[i]!)), count: 1 });
+  }
+  return [...shades.values()];
+}
+
+/**
+ * Orders colors by how much of the garment each covers. A shade counts toward the closest color
+ * that is the same fabric or has the same name, since a swatch's hex is only approximate.
+ * Colors that aren't in the photo go last, in the order they were added.
+ */
+export function byProminence(colors: Color[], shades: Shade[]): Color[] {
+  const listed = colors.map((color) => ({ color, lab: rgbToLab(fromHex(color.hex)), covered: 0 }));
+  for (const shade of shades) {
+    let best: (typeof listed)[number] | undefined;
+    let nearest = Infinity;
+    for (const entry of listed) {
+      if (entry.color.family !== shade.family && !sameFabric(entry.lab, shade.lab)) continue;
+      const d = distance(entry.lab, shade.lab);
+      if (d < nearest) {
+        nearest = d;
+        best = entry;
+      }
+    }
+    if (best) best.covered += shade.count;
+  }
+  return listed.sort((a, b) => b.covered - a.covered).map(({ color }) => color);
 }
 
 /** The eyedropper: a median of the small area around a point, so one stray thread doesn't decide. */

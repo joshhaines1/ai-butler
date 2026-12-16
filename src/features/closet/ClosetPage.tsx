@@ -1,9 +1,11 @@
-import { Plus, Search, Shirt, SlidersHorizontal } from 'lucide-react';
+import { Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useGarments, useWearStats } from '@/app/data';
+import { Art } from '@/components/Art';
+import { Photo } from '@/components/Photo';
 import { SampleButton } from '@/components/SampleButton';
-import { Button, Empty, Loading, MultiChoice, PageHeader, Select, Sheet, buttonClass, cx, type Option } from '@/components/ui';
+import { Button, Empty, IconButton, Loading, MultiField, PageHeader, Select, Sheet, buttonClass, cx, type Option } from '@/components/ui';
 import { plural } from '@/lib/format';
 import { categoryOptions, colorOptions, occasionOptions, preferenceOptions, seasonOptions, statusOptions } from '@/lib/options';
 import { BulkBar } from './BulkBar';
@@ -35,6 +37,13 @@ export function ClosetPage() {
     [garments, filters, deferredQuery, stats],
   );
 
+  // Each category in the rail wears its newest piece.
+  const shelves = useMemo(() => categoryOptions.map((option) => {
+    const pieces = (garments ?? []).filter((g) => g.category === option.value);
+    const face = pieces.reduce<(typeof pieces)[number] | null>((newest, g) => (!newest || g.createdAt > newest.createdAt ? g : newest), null);
+    return { ...option, count: pieces.length, face };
+  }), [garments]);
+
   const toggle = useCallback((id: string) => {
     setSelection((current) => {
       const next = new Set(current);
@@ -65,7 +74,7 @@ export function ClosetPage() {
       <>
         <PageHeader title="Closet" />
         <Empty
-          icon={<Shirt />}
+          art={<Art pieces={[['knit', 'burgundy'], ['dress', 'green'], ['jacket', 'navy']]} className="h-full" />}
           title="Your closet is empty"
           actions={
             <>
@@ -88,28 +97,24 @@ export function ClosetPage() {
     <>
       <PageHeader
         title="Closet"
-        sub={visible.length === garments.length ? plural(garments.length, 'piece') : `${visible.length} of ${plural(garments.length, 'piece')}`}
         actions={selecting ? (
           <>
-            <Button variant="ghost" onClick={() => setSelection(new Set(visible.map((g) => g.id)))}>Select all</Button>
+            <Button variant="ghost" className="px-3" onClick={() => setSelection(new Set(visible.map((g) => g.id)))}>Select all</Button>
             <Button onClick={stopSelecting}>Done</Button>
           </>
         ) : (
-          <>
-            <Button onClick={() => setSelecting(true)}>Select</Button>
-            <Link to="/add" className={buttonClass('primary', 'max-md:hidden')}><Plus size={18} />Add clothes</Link>
-          </>
+          <Button onClick={() => setSelecting(true)}>Select</Button>
         )}
       />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-auto sm:flex-1">
+      <div className="flex items-center gap-2">
+        <div className="relative min-w-0 flex-1">
           <Search aria-hidden size={18} className="absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
           <input
             type="search"
             aria-label="Search your closet"
             placeholder="Search your closet"
-            className="field pl-11"
+            className="field rounded-full pl-11"
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
@@ -117,35 +122,53 @@ export function ClosetPage() {
             }}
           />
         </div>
-        <Button onClick={() => setFiltering(true)}>
-          <SlidersHorizontal size={17} />
-          Filters{filterCount ? ` (${filterCount})` : ''}
-        </Button>
-        <Select aria-label="Sort by" className="min-w-0 flex-1 sm:w-56 sm:flex-none" value={filters.sort} onChange={(e) => setParam('sort', [e.target.value === 'newest' ? '' : e.target.value])}>
-          {Object.entries(SORTS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </Select>
+        <IconButton label={filterCount ? `Filters (${filterCount})` : 'Filters'} className="size-12 border border-line bg-surface" onClick={() => setFiltering(true)}>
+          <SlidersHorizontal size={18} />
+          {filterCount > 0 && (
+            <span aria-hidden className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-[11px] font-semibold text-bg tabular-nums">
+              {filterCount}
+            </span>
+          )}
+        </IconButton>
       </div>
 
-      <div role="group" aria-label="Category" className="no-scrollbar -mx-4 my-3 flex gap-2 overflow-x-auto px-4 py-1.5">
-        <button type="button" className="chip" aria-pressed={!filters.category.length} onClick={() => setParam('category', [])}>All</button>
-        {categoryOptions.map(({ value, label }) => {
+      <div role="group" aria-label="Category" className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 py-2 md:mx-0 md:flex-wrap md:px-0">
+        <button type="button" className="chip px-5" aria-pressed={!filters.category.length} onClick={() => setParam('category', [])}>All</button>
+        {shelves.map(({ value, label, count, face }) => {
           const only = filters.category.length === 1 && filters.category[0] === value;
           return (
-            <button key={value} type="button" className="chip" aria-pressed={filters.category.includes(value)} onClick={() => setParam('category', only ? [] : [value])}>
+            <button
+              key={value}
+              type="button"
+              className={cx('chip', face && 'pl-1.5')}
+              aria-pressed={filters.category.includes(value)}
+              onClick={() => setParam('category', only ? [] : [value])}
+            >
+              {face && <Photo id={face.imageId} className="size-8 shrink-0 rounded-full" />}
               {label}
+              <span className="text-xs text-muted tabular-nums">{count}</span>
             </button>
           );
         })}
       </div>
 
+      <div className="my-2 flex items-center justify-between gap-3">
+        <p aria-live="polite" className="text-sm text-muted">
+          {visible.length === garments.length ? plural(garments.length, 'piece') : `${visible.length} of ${plural(garments.length, 'piece')}`}
+        </p>
+        <Select aria-label="Sort by" className="w-44 min-w-0 sm:w-60" value={filters.sort} onChange={(e) => setParam('sort', [e.target.value === 'newest' ? '' : e.target.value])}>
+          {Object.entries(SORTS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </Select>
+      </div>
+
       {visible.length ? (
-        <ul aria-label="Clothes" className={cx('-mx-1 grid grid-cols-2 gap-x-1 gap-y-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5', selecting && 'select-none')}>
+        <ul aria-label="Clothes" className={cx('-mx-1 grid grid-cols-2 gap-x-1 gap-y-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6', selecting && 'select-none')}>
           {visible.map((g) => (
             <GarmentTile key={g.id} garment={g} selecting={selecting} selected={selection.has(g.id)} onToggle={toggle} />
           ))}
         </ul>
       ) : (
-        <Empty icon={<Search />} title="Nothing matches" actions={<Button onClick={clearAll}>Clear search and filters</Button>} />
+        <Empty title="Nothing matches" actions={<Button onClick={clearAll}>Clear search and filters</Button>} />
       )}
 
       {selecting && <BulkBar items={selectedItems} onDone={stopSelecting} />}
@@ -161,9 +184,9 @@ export function ClosetPage() {
           </>
         }
       >
-        <div className="space-y-5">
+        <div className="grid gap-4 sm:grid-cols-2">
           {SHEET_FACETS.map(([facet, label, options]) => (
-            <MultiChoice key={facet} label={label} options={options} value={filters[facet]} onChange={(values) => setParam(facet, values)} />
+            <MultiField key={facet} label={label} empty="Any" options={options} value={filters[facet]} onChange={(values) => setParam(facet, values)} />
           ))}
         </div>
       </Sheet>

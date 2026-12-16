@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { Plus, RefreshCw, Shirt, Sparkles, WashingMachine } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { Plus, RefreshCw, Sparkles, WashingMachine } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useDrafts, useGarments, useProfile } from '@/app/data';
 import { useUser } from '@/app/session';
+import { Art } from '@/components/Art';
 import { SampleButton } from '@/components/SampleButton';
-import { Button, Choice, Empty, Loading, Notice, PageHeader, TextArea, TextField, buttonClass } from '@/components/ui';
+import { Button, ChoiceField, Empty, Loading, Notice, PageHeader, TextArea, TextField, buttonClass } from '@/components/ui';
 import { isEligible } from '@/domain/garments';
 import type { OutfitContext, Profile } from '@/domain/schemas';
 import { humanize } from '@/domain/vocab';
@@ -13,6 +14,7 @@ import { longDate, plural, shortTime, toLocalInput, wallTimeIn } from '@/lib/for
 import { occasionOptions } from '@/lib/options';
 import { services } from '@/services';
 import { OutfitCard } from './OutfitCard';
+import { ReadyToWear } from './ReadyToWear';
 import { useNow, useTodayState, type Result, type ShownOutfit } from './state';
 import { useButler } from './useButler';
 import { WeatherPanel } from './WeatherPanel';
@@ -40,6 +42,8 @@ function Today({ profile }: { profile: Profile }) {
   const butler = useButler();
   const resultsHeading = useRef<HTMLHeadingElement>(null);
   const scrollToResults = useRef(false);
+  // Outfits are laid out when they arrive, not each time you come back to this screen.
+  const [fresh, setFresh] = useState(false);
 
   const place = state.place ?? profile.home;
 
@@ -65,7 +69,9 @@ function Today({ profile }: { profile: Profile }) {
     if (!scrollToResults.current || !resultsHeading.current) return;
     scrollToResults.current = false;
     resultsHeading.current.focus({ preventScroll: true });
-    resultsHeading.current.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    // Wide screens show the outfits beside the planner, so there's only a need to scroll if they're off screen.
+    const block = window.matchMedia('(min-width: 1024px)').matches ? 'nearest' : 'start';
+    resultsHeading.current.scrollIntoView({ block, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [state.result]);
 
   function ask(previous?: Result) {
@@ -78,6 +84,7 @@ function Today({ profile }: { profile: Profile }) {
     butler.mutate({ context, timeZone, latitude, exclude: shown }, {
       onSuccess: ({ outfits, missing }) => {
         scrollToResults.current = true;
+        setFresh(true);
         updateResult({
           context, timeZone, isNow, latitude, outfits, missing,
           shown: [...shown, ...outfits.map((o) => o.items.map((item) => item.garmentId))],
@@ -111,7 +118,7 @@ function Today({ profile }: { profile: Profile }) {
         {header}
         {waiting}
         <Empty
-          icon={<Shirt />}
+          art={<Art pieces={[['shirt', 'blue'], ['trousers', 'navy'], ['boot', 'brown']]} className="h-full" />}
           title="Let’s fill your closet"
           actions={
             <>
@@ -134,107 +141,118 @@ function Today({ profile }: { profile: Profile }) {
       {header}
       {waiting}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:gap-8">
-        <WeatherPanel
-          weather={weather}
-          status={weatherStatus}
-          place={place}
-          units={profile.units}
-          manual={!!state.manualWeather}
-          onPlace={(next) => update({ place: next, manualWeather: null })}
-          onManual={(manualWeather) => update({ manualWeather })}
-          onRetry={() => void forecast.refetch()}
-        />
-
-        <form
-          className="min-w-0 space-y-5"
-          onSubmit={(event) => {
-            event.preventDefault();
-            ask();
-          }}
-        >
-          <Choice scroll label="What’s the occasion?" options={occasionOptions} value={state.occasion} onChange={(occasion) => update({ occasion })} />
-          <Choice
-            label="When?"
-            options={[{ value: 'now', label: 'Now' }, { value: 'later', label: 'Pick date & time' }]}
-            value={state.when === null ? 'now' : 'later'}
-            onChange={(value) => update({ when: value === 'now' ? null : toLocalInput(now) })}
+      <div className="grid items-start gap-8 lg:grid-cols-[352px_minmax(0,1fr)] lg:gap-10">
+        <div className="card min-w-0 overflow-hidden">
+          <WeatherPanel
+            weather={weather}
+            status={weatherStatus}
+            place={place}
+            units={profile.units}
+            manual={!!state.manualWeather}
+            onPlace={(next) => update({ place: next, manualWeather: null })}
+            onManual={(manualWeather) => update({ manualWeather })}
+            onRetry={() => void forecast.refetch()}
           />
-          {state.when !== null && (
+
+          <form
+            className="space-y-3 p-4 pt-3 md:space-y-3.5 md:p-5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              ask();
+            }}
+          >
             <div className="grid grid-cols-2 gap-2">
-              <TextField label="Date" type="date" required value={date} onValue={(v) => v && update({ when: `${v}T${time}` })} />
-              <TextField label="Time" type="time" required value={time} onValue={(v) => v && update({ when: `${date}T${v.slice(0, 5)}` })} />
-            </div>
-          )}
-          <TextArea
-            label="Anything else? (optional)"
-            placeholder="Client lunch at one, lots of walking"
-            rows={2}
-            maxLength={500}
-            hint={api.butler.isDemo ? 'The demo butler can’t read notes yet. Your cloud agent will receive them.' : undefined}
-            value={state.note}
-            onValue={(note) => update({ note })}
-          />
-          <Button type="submit" variant="primary" className="min-h-13 w-full text-base" disabled={butler.isPending || noneAvailable}>
-            <Sparkles size={19} />
-            {butler.isPending ? 'Laying out options…' : 'Dress me'}
-          </Button>
-          {noneAvailable && (
-            <Notice role="status">
-              <WashingMachine aria-hidden size={16} className="mr-2 inline" />
-              Nothing is available: it’s all in the wash, stored away or set to Never.{' '}
-              <Link to="/laundry" className="font-semibold underline">Check laundry</Link>
-            </Notice>
-          )}
-        </form>
-      </div>
-
-      {result && (
-        <section aria-labelledby="results-title" className="mt-10">
-          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <h2 id="results-title" ref={resultsHeading} tabIndex={-1} className="scroll-mt-20 text-xl font-semibold tracking-tight outline-none">
-                {result.outfits.length ? 'For your consideration' : 'I couldn’t put an outfit together'}
-              </h2>
-              <p className="text-sm text-muted">
-                {humanize(result.context.occasion)} · {longDate(new Date(result.context.localDateTime))}, {shortTime(new Date(result.context.localDateTime))}
-                {api.butler.isDemo && (
-                  <span className="ml-2 inline-block rounded-full border border-control px-2 text-xs leading-5">Demo butler</span>
-                )}
-              </p>
-            </div>
-            {result.outfits.length > 0 && (
-              <Button variant="ghost" disabled={butler.isPending} onClick={() => ask(result)}>
-                <RefreshCw size={16} />
-                Show others
-              </Button>
-            )}
-          </div>
-
-          {result.missing.length > 0 && (
-            <Notice className="mb-3">
-              <p className="font-semibold">What’s missing</p>
-              <ul className="list-disc pl-5">
-                {result.missing.map((item) => <li key={item}>{item}</li>)}
-              </ul>
-              <Link to="/add" className="inline-flex min-h-11 items-center font-semibold underline">Add clothes</Link>
-            </Notice>
-          )}
-
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {result.outfits.map((outfit, index) => (
-              <OutfitCard
-                key={outfit.id}
-                outfit={outfit}
-                result={result}
-                onChange={changeOutfit}
-                onReject={() => removeOutfit(outfit.id)}
-                onRestore={() => restoreOutfit(outfit, index)}
+              <ChoiceField label="Occasion" options={occasionOptions} value={state.occasion} onChange={(occasion) => update({ occasion })} />
+              <ChoiceField
+                label="When"
+                options={[{ value: 'now', label: 'Now' }, { value: 'later', label: 'Choose…' }]}
+                value={state.when === null ? 'now' : 'later'}
+                onChange={(value) => update({ when: value === 'now' ? null : toLocalInput(now) })}
               />
-            ))}
-          </div>
-        </section>
-      )}
+            </div>
+            {state.when !== null && (
+              <div className="grid grid-cols-2 gap-2">
+                <TextField label="Date" type="date" required value={date} onValue={(v) => v && update({ when: `${v}T${time}` })} />
+                <TextField label="Time" type="time" required value={time} onValue={(v) => v && update({ when: `${date}T${v.slice(0, 5)}` })} />
+              </div>
+            )}
+            <TextArea
+              label="Anything else?"
+              placeholder="Client lunch, lots of walking"
+              rows={1}
+              maxLength={500}
+              aria-describedby={api.butler.isDemo ? 'note-limit' : undefined}
+              value={state.note}
+              onValue={(note) => update({ note })}
+            />
+            <Button type="submit" variant="primary" className="min-h-13 w-full text-base" disabled={butler.isPending || noneAvailable}>
+              <Sparkles size={19} />
+              {butler.isPending ? 'Laying out options…' : 'Dress me'}
+            </Button>
+            {api.butler.isDemo && (
+              <p id="note-limit" className="text-xs text-muted">The demo butler can’t read notes yet. Your cloud agent will receive them.</p>
+            )}
+            {noneAvailable && (
+              <Notice role="status">
+                <WashingMachine aria-hidden size={16} className="mr-2 inline" />
+                Nothing is available: it’s all in the wash, stored away or set to Never.{' '}
+                <Link to="/laundry" className="font-semibold underline">Check laundry</Link>
+              </Notice>
+            )}
+          </form>
+        </div>
+
+        {result ? (
+          <section aria-labelledby="results-title" className="min-w-0">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h2 id="results-title" ref={resultsHeading} tabIndex={-1} className="scroll-mt-4 text-[22px] leading-7 font-semibold tracking-[-0.015em] outline-none md:scroll-mt-24">
+                  {result.outfits.length ? 'For your consideration' : 'I couldn’t put an outfit together'}
+                </h2>
+                <p className="mt-1 text-sm text-muted">
+                  {humanize(result.context.occasion)} · {longDate(new Date(result.context.localDateTime))}, {shortTime(new Date(result.context.localDateTime))}
+                  {api.butler.isDemo && (
+                    <span className="ml-2 inline-block rounded-full bg-soft px-2 text-xs leading-5">Demo butler</span>
+                  )}
+                </p>
+              </div>
+              {result.outfits.length > 0 && (
+                <Button disabled={butler.isPending} onClick={() => ask(result)}>
+                  <RefreshCw size={16} />
+                  Show others
+                </Button>
+              )}
+            </div>
+
+            {result.missing.length > 0 && (
+              <Notice className="mb-3">
+                <p className="font-semibold">What’s missing</p>
+                <ul className="list-disc pl-5">
+                  {result.missing.map((item) => <li key={item}>{item}</li>)}
+                </ul>
+                <Link to="/add" className="inline-flex min-h-11 items-center font-semibold underline">Add clothes</Link>
+              </Notice>
+            )}
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              {result.outfits.map((outfit, index) => (
+                <OutfitCard
+                  key={outfit.id}
+                  outfit={outfit}
+                  result={result}
+                  lead={index === 0}
+                  animate={fresh}
+                  onChange={changeOutfit}
+                  onReject={() => removeOutfit(outfit.id)}
+                  onRestore={() => restoreOutfit(outfit, index)}
+                />
+              ))}
+            </div>
+          </section>
+        ) : (
+          <ReadyToWear garments={garments} />
+        )}
+      </div>
     </>
   );
 }

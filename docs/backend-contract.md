@@ -40,6 +40,7 @@ Suggested stack: Postgres, pgvector, and object storage for photos.
 - **A field with no `fieldSource` entry is a default nobody chose.** For example, `formality` and `warmth` start at 3, so give them little weight when unmarked.
 - **Updates are patches, applied with [`applyEdit`](../src/domain/garments.ts) to the current row in one transaction.** `fieldSource` merges key by key. Replacing it, or writing back a whole row read earlier, loses edits made while the AI was working.
 - **An edit to a just-committed draft ID applies to the garment.**
+- **`colors` runs from most to least prominent.** The first is the one used for naming and matching.
 - **Every color has a `source`.** `photo` and `eyedropper` are measured hexes. `swatch`, the default for older records, is only a standard color for that name, so don't treat it as the fabric's exact color.
 - **An empty `seasons` means all year, and an empty `occasions` means any.**
 

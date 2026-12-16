@@ -7,10 +7,11 @@ import { humanize } from '@/domain/vocab';
 import { readPixels } from '@/lib/image';
 import { Button, Sheet } from './ui';
 
-export function Eyedropper({ imageId, canAdd, onPick, onClose }: {
+export function Eyedropper({ imageId, count, max, onPick, onClose }: {
   imageId: string;
-  canAdd: boolean;
-  onPick(color: Color, as: 'main' | 'extra'): void;
+  count: number;
+  max: number;
+  onPick(color: Color, as: 'add' | 'replace'): void;
   onClose(): void;
 }) {
   const { api, user } = useUser();
@@ -48,7 +49,7 @@ export function Eyedropper({ imageId, canAdd, onPick, onClose }: {
   };
 
   const color = pixels ? sampleAt(pixels, point.x * pixels.width, point.y * pixels.height) : null;
-  const pick = (as: 'main' | 'extra') => {
+  const pick = (as: 'add' | 'replace') => {
     if (!color) return;
     onPick(color, as);
     onClose();
@@ -62,8 +63,8 @@ export function Eyedropper({ imageId, canAdd, onPick, onClose }: {
       description="Tap or drag to an evenly lit part of the fabric."
       footer={
         <>
-          {canAdd && <Button disabled={!color} onClick={() => pick('extra')}>Add as another</Button>}
-          <Button variant="primary" disabled={!color} onClick={() => pick('main')}>Use as main color</Button>
+          {count > 0 && <Button disabled={!color} onClick={() => pick('replace')}>Replace color 1</Button>}
+          {count < max && <Button variant="primary" disabled={!color} onClick={() => pick('add')}>Add color</Button>}
         </>
       }
     >
@@ -82,7 +83,7 @@ export function Eyedropper({ imageId, canAdd, onPick, onClose }: {
             className="relative mx-auto cursor-crosshair touch-none select-none"
             style={{ width: `min(100%, ${(44 * pixels.width) / pixels.height}dvh)`, aspectRatio: `${pixels.width} / ${pixels.height}` }}
           >
-            <canvas ref={canvas} data-testid="eyedropper-canvas" className="size-full rounded-2xl" />
+            <canvas ref={canvas} data-testid="eyedropper-canvas" className="size-full rounded-xl" />
             <span
               aria-hidden
               className="pointer-events-none absolute size-9 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white ring-2 ring-graphite"

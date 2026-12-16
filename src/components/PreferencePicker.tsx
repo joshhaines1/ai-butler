@@ -2,7 +2,7 @@ import { Pin } from 'lucide-react';
 import type { Garment } from '@/domain/schemas';
 import { preferenceOf } from '@/domain/preference';
 import { preferenceOptions } from '@/lib/options';
-import { Choice, cx } from './ui';
+import { ChoiceField, cx } from './ui';
 
 export function PreferencePicker({ preference, pinned, onChange }: {
   preference: Garment['preference'];
@@ -11,7 +11,7 @@ export function PreferencePicker({ preference, pinned, onChange }: {
 }) {
   return (
     <div className="space-y-4">
-      <Choice
+      <ChoiceField
         label="How often should I pick this?"
         options={preferenceOptions}
         value={preference.level}
@@ -21,17 +21,17 @@ export function PreferencePicker({ preference, pinned, onChange }: {
         type="button"
         aria-pressed={pinned}
         onClick={() => onChange({ pinned: !pinned })}
-        className={cx(
-          'flex min-h-11 w-full items-center gap-3 rounded-2xl border px-4 py-2.5 text-left',
-          pinned ? 'border-coral bg-coral text-graphite' : 'border-control hover:bg-soft',
-        )}
+        className="flex min-h-11 w-full items-center gap-3 rounded-xl bg-soft px-3.5 py-2.5 text-left"
       >
-        <Pin aria-hidden size={18} fill={pinned ? 'currentColor' : 'none'} />
-        <span>
+        <Pin aria-hidden size={18} className="shrink-0" fill={pinned ? 'currentColor' : 'none'} />
+        <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold">{pinned ? 'Pinned for your next outfit' : 'Pin for my next outfit'}</span>
-          <span className="block text-xs">
+          <span className="block text-xs text-muted">
             {pinned && preference.level === 'never' ? '“Never” wins over a pin, so this won’t be picked.' : 'Clears once you wear it.'}
           </span>
+        </span>
+        <span aria-hidden className={cx('flex h-7 w-12 shrink-0 items-center rounded-full border px-0.5', pinned ? 'border-selected-line bg-primary' : 'border-control bg-surface')}>
+          <span className={cx('size-5 rounded-full transition-[translate] duration-150 ease-out motion-reduce:transition-none', pinned ? 'translate-x-5 bg-graphite' : 'bg-control')} />
         </span>
       </button>
     </div>

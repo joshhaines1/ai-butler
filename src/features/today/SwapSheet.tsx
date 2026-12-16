@@ -33,8 +33,8 @@ export function SwapSheet({ garment, inOutfit, busy, onAuto, onPick, onClose }: 
           <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {options.map((option) => (
               <li key={option.id} className="min-w-0 p-1">
-                <button type="button" onClick={() => onPick(option)} className="w-full rounded-xl text-left">
-                  <Photo id={option.imageId} className="aspect-[3/4] rounded-xl border border-line" />
+                <button type="button" onClick={() => onPick(option)} className="press w-full rounded-xl text-left">
+                  <Photo id={option.imageId} className="aspect-[3/4] rounded-xl" />
                   <span className="mt-1 block truncate text-xs">{displayName(option)}</span>
                 </button>
               </li>

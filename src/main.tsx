@@ -5,10 +5,12 @@ import { RouterProvider } from 'react-router';
 import { router } from './app/router';
 import { SessionProvider } from './app/SessionProvider';
 import { ToastProvider } from './components/ToastProvider';
+import { watchInputMode } from './lib/inputMode';
 import { watchSystemTheme } from './lib/theme';
 import './styles/theme.css';
 
 watchSystemTheme();
+watchInputMode();
 
 const client = new QueryClient({
   defaultOptions: {

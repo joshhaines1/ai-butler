@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useSession } from '@/app/session';
+import { Art, type Piece } from '@/components/Art';
 import { Brand } from '@/components/Brand';
 import { Button, Notice, TextField } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
@@ -9,6 +10,8 @@ const COPY = {
   in: { title: 'Welcome back', action: 'Sign in', prompt: 'New here?', other: 'Create a profile', to: '/sign-up' },
   up: { title: 'Create your profile', action: 'Create profile', prompt: 'Already have a profile?', other: 'Sign in', to: '/sign-in' },
 };
+
+const OUTFIT: readonly Piece[] = [['jacket', 'olive'], ['knit', 'cream'], ['trousers', 'navy'], ['boot', 'brown'], ['scarf', 'burgundy'], ['shirt', 'blue']];
 
 export function AuthPage({ mode }: { mode: 'in' | 'up' }) {
   const session = useSession();
@@ -36,16 +39,23 @@ export function AuthPage({ mode }: { mode: 'in' | 'up' }) {
   }
 
   return (
-    <main className="grid min-h-dvh md:grid-cols-2">
-      <div className="flex flex-col justify-between gap-8 bg-mist px-6 pt-[calc(24px+env(safe-area-inset-top))] pb-8 text-graphite md:p-12">
+    <main className="grid min-h-dvh content-start md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:content-stretch">
+      <div className="flex flex-col gap-4 bg-board px-6 pt-[calc(16px+env(safe-area-inset-top))] pb-5 md:gap-8 md:p-12">
         <Brand />
-        <p className="max-w-sm text-3xl leading-tight font-semibold tracking-tight md:text-5xl">
+        <Art pieces={OUTFIT.slice(0, 4)} className="h-20 md:hidden" />
+        <div aria-hidden className="mt-auto hidden w-full max-w-lg grid-cols-3 gap-2 self-center md:grid">
+          {OUTFIT.map((piece) => (
+            <span key={piece.join()} className="rounded-xl bg-surface p-2">
+              <Art pieces={[piece]} className="h-[min(19dvh,180px)]" />
+            </span>
+          ))}
+        </div>
+        <p className="max-w-lg text-[22px] md:mb-auto md:w-full md:self-center leading-tight font-semibold tracking-[-0.02em] md:text-[32px] lg:text-[40px]">
           Dressed for the day, from what you already own.
         </p>
-        <p className="hidden text-sm md:block">Your closet, your preferences, the weather and the occasion.</p>
       </div>
 
-      <div className="flex justify-center px-6 py-8 md:items-center md:p-12">
+      <div className="flex justify-center px-6 py-6 md:items-center md:p-12">
         <form onSubmit={submit} className="w-full max-w-sm space-y-4">
           <h1 className="mb-5 text-2xl font-semibold tracking-tight">{copy.title}</h1>
           {mode === 'up' && <TextField label="Name" required pattern=".*\S.*" maxLength={60} autoComplete="given-name" value={name} onValue={setName} />}

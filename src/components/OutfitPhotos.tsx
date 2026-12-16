@@ -1,28 +1,28 @@
+import { X } from 'lucide-react';
 import { Link } from 'react-router';
 import { displayName } from '@/domain/garments';
 import type { Garment } from '@/domain/schemas';
+import { OutfitBoard } from './OutfitBoard';
 import { Photo } from './Photo';
 
+/** A flat lay whose pieces open in the closet. */
 export function OutfitPhotos({ ids, garments }: { ids: string[]; garments: Map<string, Garment> }) {
   return (
-    <ul className="flex flex-wrap gap-2">
-      {ids.map((id) => {
+    <OutfitBoard
+      ids={ids}
+      piece={(id) => {
         const garment = garments.get(id);
-        return (
-          <li key={id} className="w-[72px]">
-            {garment ? (
-              <Link to={`/closet/${id}`} className="block rounded-xl">
-                <Photo id={garment.imageId} className="aspect-[3/4] rounded-xl border border-line" />
-                <span className="mt-1 block truncate text-xs text-muted">{displayName(garment)}</span>
-              </Link>
-            ) : (
-              <span className="flex aspect-[3/4] items-center justify-center rounded-xl border border-dashed border-control p-1 text-center text-xs text-muted">
-                Removed
-              </span>
-            )}
-          </li>
+        return garment ? (
+          <Link to={`/closet/${id}`} aria-label={displayName(garment)} className="block min-h-11 rounded-lg">
+            <Photo id={garment.imageId} className="aspect-[3/4] rounded-lg" />
+          </Link>
+        ) : (
+          <span className="flex aspect-[3/4] items-center justify-center rounded-lg border border-dashed border-control text-center text-[11px] text-muted">
+            <span className="sr-only">Removed</span>
+            <X aria-hidden size={14} />
+          </span>
         );
-      })}
-    </ul>
+      }}
+    />
   );
 }

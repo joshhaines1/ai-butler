@@ -1,7 +1,7 @@
 import { Cloud, CloudFog, CloudLightning, CloudRain, MapPin, Snowflake, Sun } from 'lucide-react';
 import { useState } from 'react';
 import { CitySearch } from '@/components/CitySearch';
-import { Button, Choice, Sheet, TextField } from '@/components/ui';
+import { Button, Choice, Sheet, TextField, cx } from '@/components/ui';
 import type { Place, Profile, Weather } from '@/domain/schemas';
 import { CONDITION_LABEL, fromUnit, temperature, toUnit } from '@/lib/format';
 import { conditionOptions } from '@/lib/options';
@@ -20,13 +20,13 @@ interface Props {
 }
 
 const MESSAGE = {
-  'no-place': 'Add a location for the forecast, or enter the weather yourself.',
+  'no-place': 'Add a location for the forecast, or enter it yourself.',
   loading: 'Checking the weather…',
   error: 'I can’t reach the forecast. Try again, or enter the weather yourself.',
   'out-of-range': 'That time is outside the forecast. You can enter the weather yourself.',
 };
 
-const link = 'inline-flex min-h-11 items-center gap-1.5 text-sm font-medium underline underline-offset-4';
+const link = 'inline-flex min-h-11 items-center gap-1.5 text-sm font-medium underline decoration-control underline-offset-4';
 
 export function WeatherPanel({ weather, status, place, units, manual, onPlace, onManual, onRetry }: Props) {
   const [open, setOpen] = useState<'place' | 'manual' | null>(null);
@@ -38,32 +38,32 @@ export function WeatherPanel({ weather, status, place, units, manual, onPlace, o
   ].filter(Boolean).join(' · ');
 
   return (
-    <section aria-label="Weather" className="rounded-3xl bg-panel px-5 pt-5 pb-2">
-      <div className="flex items-center gap-4" aria-live="polite">
-        <Icon aria-hidden size={34} className="shrink-0" />
+    <section aria-label="Weather" className="bg-board px-4 pt-3 md:px-5 md:pt-4">
+      <div className="flex items-center gap-3.5" aria-live="polite">
+        <Icon aria-hidden size={30} className="shrink-0" />
         {weather ? (
-          <div>
-            <p className="text-2xl font-semibold tracking-tight">
+          <div className="min-w-0">
+            <p className="text-[22px] leading-7 font-semibold tracking-[-0.015em] tabular-nums">
               {temperature(weather.temperatureC, units)}, {CONDITION_LABEL[weather.condition].toLowerCase()}
             </p>
-            <p className="text-sm">{detail}</p>
+            <p className="text-[13px] text-muted">{detail}</p>
           </div>
         ) : (
           <p className="text-[15px]">{MESSAGE[status === 'ready' ? 'loading' : status]}</p>
         )}
       </div>
 
-      <div className="mt-2 flex flex-wrap gap-x-4">
-        <button type="button" className={link} onClick={() => setOpen('place')}>
-          <MapPin aria-hidden size={15} />
-          {place?.name ?? 'Add location'}
+      <div className="flex items-center gap-x-4">
+        <button type="button" className={cx(link, 'min-w-11')} onClick={() => setOpen('place')}>
+          <MapPin aria-hidden size={15} className="shrink-0" />
+          <span className="truncate">{place?.name ?? 'Add location'}</span>
         </button>
         {manual ? (
-          <button type="button" className={link} onClick={() => onManual(null)}>Use the forecast</button>
+          <button type="button" className={cx(link, 'shrink-0')} onClick={() => onManual(null)}>Use the forecast</button>
         ) : (
-          <button type="button" className={link} onClick={() => setOpen('manual')}>Enter weather</button>
+          <button type="button" className={cx(link, 'shrink-0')} onClick={() => setOpen('manual')}>Enter weather</button>
         )}
-        {status === 'error' && !manual && <button type="button" className={link} onClick={onRetry}>Retry</button>}
+        {status === 'error' && !manual && <button type="button" className={cx(link, 'min-w-11 shrink-0')} onClick={onRetry}>Retry</button>}
       </div>
 
       <Sheet

@@ -19,7 +19,7 @@ export function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" />
-      <div className="max-w-2xl space-y-9">
+      <div className="space-y-8">
         <StyleProfile key={version} profile={data} />
         <Appearance />
         <Data onImported={() => setVersion((v) => v + 1)} />
@@ -31,9 +31,9 @@ export function SettingsPage() {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-5 border-t border-line pt-6 first:border-0 first:pt-0">
-      <h2 className="text-lg font-semibold">{title}</h2>
-      {children}
+    <section className="grid gap-3 md:grid-cols-[200px_minmax(0,1fr)] md:gap-6 lg:grid-cols-[352px_minmax(0,1fr)] lg:gap-10">
+      <h2 className="text-lg font-semibold tracking-[-0.01em] md:pt-5">{title}</h2>
+      <div className="card space-y-5 p-4 md:p-6">{children}</div>
     </section>
   );
 }
@@ -55,6 +55,7 @@ function Appearance() {
   return (
     <Section title="Appearance">
       <Choice
+        segmented
         label="Theme"
         options={[{ value: 'system', label: 'Match device' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]}
         value={theme}

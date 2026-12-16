@@ -83,7 +83,7 @@ test('typing then immediately switching, saving or reloading loses nothing', asy
   await expect(queue).toHaveCount(2);
 
   const name = page.getByLabel('Name', { exact: true });
-  await page.getByRole('radio', { name: 'Top', exact: true }).click();
+  await page.getByLabel('Category', { exact: true }).selectOption('top');
   await name.fill('Typed then switched');
   await queue.nth(1).click();
   await expect(name).toHaveValue('');

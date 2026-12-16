@@ -2,7 +2,7 @@ import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useAction } from '@/app/data';
 import { useToast } from '@/components/toast';
-import { Button, Confirm, MultiChoice, OptionalChoice, Sheet } from '@/components/ui';
+import { Button, Confirm, MultiField, OptionalField, Sheet } from '@/components/ui';
 import { preferenceOf, type PreferenceLevel } from '@/domain/preference';
 import type { Garment, GarmentPatch } from '@/domain/schemas';
 import type { Occasion, SEASONS, STATUSES } from '@/domain/vocab';
@@ -16,7 +16,7 @@ export function BulkBar({ items, onDone }: { items: Garment[]; onDone(): void })
   const remove = useAction((api) => api.closet.remove(ids));
 
   return (
-    <div role="region" aria-label="Bulk changes" className="sticky bottom-[calc(68px+env(safe-area-inset-bottom))] z-20 -mx-4 mt-4 flex flex-wrap items-center gap-2 border-t border-line bg-bg px-4 py-3 md:bottom-0">
+    <div role="region" aria-label="Bulk changes" className="sticky bottom-[calc(var(--tabbar)+env(safe-area-inset-bottom))] z-20 -mx-4 mt-4 flex flex-wrap items-center gap-2 border-t border-line bg-bg px-4 py-3 md:bottom-0 md:mx-0 md:px-0 md:pb-[calc(12px+env(safe-area-inset-bottom))]">
       <p aria-live="polite" className="mr-auto text-sm font-medium">{items.length} selected</p>
       <Confirm
         trigger={<Button variant="danger" aria-label="Delete selected" disabled={!items.length}><Trash2 size={17} /></Button>}
@@ -84,12 +84,12 @@ function BulkSheet({ items, onClose, onDone }: { items: Garment[]; onClose(): vo
         </Button>
       }
     >
-      <div className="space-y-5">
-        <OptionalChoice label="Preference" options={preferenceOptions} value={level} onChange={setLevel} />
-        <OptionalChoice label="Status" options={statusOptions} value={status} onChange={setStatus} />
-        <OptionalChoice label="Pin" options={[{ value: 'pin', label: 'Pin' }, { value: 'unpin', label: 'Unpin' }]} value={pin} onChange={setPin} />
-        <MultiChoice label="Set seasons" options={seasonOptions} value={seasons} onChange={setSeasons} />
-        <MultiChoice label="Set occasions" options={occasionOptions} value={occasions} onChange={setOccasions} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <OptionalField label="Preference" empty="No change" options={preferenceOptions} value={level} onChange={setLevel} />
+        <OptionalField label="Status" empty="No change" options={statusOptions} value={status} onChange={setStatus} />
+        <OptionalField label="Pin" empty="No change" options={[{ value: 'pin', label: 'Pin' }, { value: 'unpin', label: 'Unpin' }]} value={pin} onChange={setPin} />
+        <MultiField label="Set seasons" empty="No change" options={seasonOptions} value={seasons} onChange={setSeasons} />
+        <MultiField label="Set occasions" empty="No change" options={occasionOptions} value={occasions} onChange={setOccasions} />
       </div>
     </Sheet>
   );

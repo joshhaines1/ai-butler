@@ -15,7 +15,7 @@ test('everything in laundry', async ({ page }) => {
   await page.getByRole('button', { name: 'Select', exact: true }).click();
   await page.getByRole('button', { name: 'Select all' }).click();
   await page.getByRole('button', { name: 'Change…' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'In the wash' }).click();
+  await page.getByRole('dialog').getByLabel('Status', { exact: true }).selectOption('laundry');
   await page.getByRole('button', { name: 'Apply changes' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await go(page, 'Today');

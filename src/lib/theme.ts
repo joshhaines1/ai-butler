@@ -8,9 +8,9 @@ const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)');
 function getTheme(): Theme {
   try {
     const saved = localStorage.getItem(KEY);
-    return saved === 'light' || saved === 'dark' ? saved : 'system';
+    return saved === 'system' || saved === 'dark' ? saved : 'light';
   } catch {
-    return 'system'; // Storage is blocked. The session check explains that to the user.
+    return 'light'; // Storage is blocked. The session check explains that to the user.
   }
 }
 
@@ -18,7 +18,7 @@ export function applyTheme() {
   const theme = getTheme();
   const dark = theme === 'dark' || (theme === 'system' && systemDark().matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#222526' : '#ffffff');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#222526' : '#f4f8fc');
 }
 
 export function watchSystemTheme() {

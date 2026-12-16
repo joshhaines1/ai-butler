@@ -4,7 +4,8 @@ import hooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'dev-dist', 'node_modules', 'test-results', 'playwright-report'] },
+  // Agent skills are third-party tooling, not part of the app.
+  { ignores: ['dist', 'dev-dist', 'node_modules', 'test-results', 'playwright-report', '.agents', '.claude', '.continue'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   hooks.configs.flat['recommended-latest'],

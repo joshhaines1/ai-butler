@@ -55,8 +55,9 @@ Automated tests can't cover these:
 On upload, the app separates the garment from whatever dominates the photo's edges and stores the median hex of what's left, with no AI involved.
 
 - It works best with one piece on a plain background in even light.
-- The hex is the color in the photo, so warm bulbs and shade shift it. **Pick from photo** corrects it.
+- The hex is the color in the photo, so warm bulbs and shade shift it. The eyedropper corrects it.
 - A busy scene or a small subject can fool it. A vision model's garment box fixes most of that.
+- Colors are numbered from most to least prominent. A color you add is placed by how much of the garment it covers.
 - Colors are marked `photo`, `eyedropper` or `swatch`. A swatch is only a standard color for a name.
 
 ## Layout
@@ -67,7 +68,7 @@ src/services/     contracts and implementations; index.ts chooses which
 src/app/          routing, session, data hooks
 src/features/     one folder per screen
 src/components/   shared UI
-src/styles/       color tokens
+src/styles/       design tokens and motion (rules in DESIGN.md)
 e2e/              browser tests
 ```
 

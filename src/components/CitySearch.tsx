@@ -74,7 +74,7 @@ export function CitySearch({ label = 'City', onPick }: { label?: string; onPick(
       <div aria-live="polite" className="text-sm">
         {(state.kind === 'busy' || state.kind === 'error') && <p>{state.message}</p>}
         {state.kind === 'results' && (
-          <ul aria-label="Matching cities" className="divide-y divide-line rounded-xl border border-line">
+          <ul aria-label="Matching cities" className="divide-y divide-line rounded-xl border border-line bg-surface">
             {state.places.map((place, i) => (
               <li key={i}>
                 <button

@@ -21,6 +21,7 @@ for (const scheme of ['light', 'dark'] as const) {
   test(`accessible in ${scheme}`, async ({ page }) => {
     test.setTimeout(150_000);
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await page.addInitScript((theme) => localStorage.setItem('butler.theme', theme), scheme);
     await mockWeather(page);
     await page.goto('/sign-in');
     await check(page, 'sign in');

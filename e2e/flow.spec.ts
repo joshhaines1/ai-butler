@@ -38,8 +38,8 @@ test('batch upload, tag, apply to the rest, resume, edit, filter', async ({ page
   await page.getByTestId('library-input').setInputFiles(files);
   await expect(page.getByRole('button', { name: /^Photo \d/ })).toHaveCount(3);
 
-  await page.getByRole('radio', { name: 'Top', exact: true }).click();
-  await page.getByRole('button', { name: 'Sweater' }).click();
+  await page.getByLabel('Category', { exact: true }).selectOption('top');
+  await page.getByLabel('Type', { exact: true }).selectOption('sweater');
   await page.getByLabel('Name', { exact: true }).fill('Harbor knit');
   await page.getByRole('button', { name: 'Apply to the rest' }).click();
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
@@ -60,7 +60,7 @@ test('batch upload, tag, apply to the rest, resume, edit, filter', async ({ page
   await expect(tiles).toHaveCount(3);
 
   await page.getByRole('link', { name: /Harbor knit/ }).click();
-  await page.getByRole('radio', { name: 'Favorite' }).click();
+  await page.getByLabel('How often should I pick this?').selectOption('favorite');
   await page.getByLabel('Brand').fill('Acme');
   await page.getByRole('button', { name: 'Back' }).click();
 
@@ -87,7 +87,7 @@ test('filter and change clothes in bulk', async ({ page }) => {
   await page.getByRole('button', { name: 'Select', exact: true }).click();
   await page.getByRole('button', { name: 'Select all' }).click();
   await page.getByRole('button', { name: 'Change…' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Stored away' }).click();
+  await page.getByRole('dialog').getByLabel('Status', { exact: true }).selectOption('stored');
   await page.getByRole('button', { name: 'Apply changes' }).click();
   await expect(tiles.first()).toContainText('Stored away');
 
@@ -104,7 +104,7 @@ test('dress me, swap, save, wear, laundry, undo', async ({ page }) => {
   await page.getByRole('button', { name: /Testville, Test State/ }).click();
   await expect(page.getByRole('region', { name: 'Weather' })).toContainText(/rain/);
 
-  await page.getByRole('radio', { name: 'Work' }).click();
+  await page.getByLabel('Occasion', { exact: true }).selectOption('work');
   await page.getByRole('button', { name: 'Dress me' }).click();
   const cards = page.getByRole('article');
   await expect(cards).toHaveCount(3);
@@ -171,7 +171,7 @@ test('reject, undo, show others, then all clean', async ({ page }) => {
 
 test('planning ahead logs a plan and skips the laundry question', async ({ page }) => {
   await startWithSamples(page);
-  await page.getByRole('radio', { name: 'Pick date & time' }).click();
+  await page.getByLabel('When', { exact: true }).selectOption('later');
   const date = new Date(Date.now() + 3 * 86_400_000);
   const value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   await page.getByLabel('Date', { exact: true }).fill(value);

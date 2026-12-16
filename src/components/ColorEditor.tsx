@@ -1,14 +1,13 @@
-import { Pipette, ScanLine, X } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { Pipette, X } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useUser } from '@/app/session';
-import { measureColors } from '@/domain/color';
+import { byProminence, garmentShades } from '@/domain/color';
 import type { Color, FieldSource } from '@/domain/schemas';
 import { COLOR_FAMILIES, COLOR_HEX, humanize, type ColorFamily } from '@/domain/vocab';
-import { friendlyError } from '@/lib/errors';
 import { readPixels } from '@/lib/image';
 import { Eyedropper } from './Eyedropper';
-import { useToast } from './toast';
-import { Button, IconButton, Select } from './ui';
+import { IconButton, Select } from './ui';
 
 const MAX_COLORS = 8;
 const SOURCE_LABEL: Record<Color['source'], string> = {
@@ -24,91 +23,76 @@ export function ColorEditor({ imageId, value, source, onChange }: {
   onChange(colors: Color[]): void;
 }) {
   const id = useId();
-  const { api } = useUser();
-  const toast = useToast();
+  const { api, user } = useUser();
   const [picking, setPicking] = useState(false);
-  const [measuring, setMeasuring] = useState(false);
-
-  async function measure() {
-    setMeasuring(true);
-    try {
+  // Read ahead, so a new color lands in its place at once instead of jumping there later.
+  const { data: shades = [], isPending } = useQuery({
+    queryKey: ['shades', user.id, imageId],
+    queryFn: async () => {
       const image = await api.images.get(imageId, 'full');
-      if (!image) throw new Error('This photo is missing.');
-      const colors = measureColors(await readPixels(image));
-      if (colors.length) onChange(colors);
-    } catch (error) {
-      toast(friendlyError(error), { tone: 'error' });
-    } finally {
-      setMeasuring(false);
-    }
-  }
+      if (!image) throw new Error('The photo is missing.');
+      return garmentShades(await readPixels(image));
+    },
+    staleTime: Infinity,
+  });
+  const rank = (colors: Color[]) => onChange(byProminence(colors, shades));
 
   return (
     <div role="group" aria-labelledby={id} className="min-w-0 space-y-2">
       <p id={id} className="text-sm font-medium">
         Color
         <span className="ml-2 font-normal text-muted">
-          {source === 'photo' ? 'Lighting affects this, so check it' : 'Main color first'}
+          {source === 'photo' ? 'Lighting affects this, so check it' : 'Most prominent first'}
         </span>
       </p>
 
       {value.length > 0 && (
-        <ul aria-label="Colors" className="divide-y divide-line rounded-2xl border border-line">
+        <ol aria-label="Colors" className="divide-y divide-line rounded-xl border border-line bg-surface">
           {value.map((color, i) => (
-            <li key={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 p-2 pl-3">
-              <span aria-hidden className="size-9 shrink-0 rounded-full border border-control" style={{ background: color.hex }} />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold tabular-nums">{color.hex.toUpperCase()}</p>
-                <p className="text-xs text-muted">{SOURCE_LABEL[color.source]}</p>
-              </div>
+            <li key={i} className="grid grid-cols-[0.75rem_2.25rem_minmax(0,1fr)_2.75rem] items-center gap-x-2.5 gap-y-1 p-2 pl-3">
+              <span className="text-center text-sm font-semibold tabular-nums">{i + 1}</span>
+              <span aria-hidden className="size-9 rounded-full border border-control" style={{ background: color.hex }} />
               <Select
                 aria-label={`Name of color ${i + 1}`}
-                className="w-[8.5rem]"
+                className="min-w-0"
                 value={color.family}
                 onChange={(event) => {
                   const family = event.target.value as ColorFamily;
                   // Renaming keeps a measured hex. A swatch has only its name to go on.
-                  const hex = color.source === 'swatch' ? COLOR_HEX[family] : color.hex;
-                  onChange(value.map((c, n) => (n === i ? { ...c, family, hex } : c)));
+                  const swatch = color.source === 'swatch';
+                  const hex = swatch ? COLOR_HEX[family] : color.hex;
+                  const next = value.map((c, n) => (n === i ? { ...c, family, hex } : c));
+                  if (swatch) rank(next);
+                  else onChange(next);
                 }}
               >
                 {COLOR_FAMILIES.map((family) => <option key={family} value={family}>{humanize(family)}</option>)}
               </Select>
-              {i > 0 && (
-                <Button
-                  variant="ghost"
-                  className="px-3"
-                  aria-label={`Make color ${i + 1} the main color`}
-                  onClick={() => onChange([color, ...value.filter((_, n) => n !== i)])}
-                >
-                  Main
-                </Button>
-              )}
               <IconButton label={`Remove color ${i + 1}`} onClick={() => onChange(value.filter((_, n) => n !== i))}>
                 <X size={17} />
               </IconButton>
+              <p className="col-span-2 col-start-3 text-xs leading-relaxed text-muted">
+                <span className="mr-2 font-semibold text-ink tabular-nums">{color.hex.toUpperCase()}</span>
+                <span className="inline-block">{SOURCE_LABEL[color.source]}</span>
+              </p>
             </li>
           ))}
-        </ul>
+        </ol>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={() => setPicking(true)}>
-          <Pipette size={16} />
-          Pick from photo
-        </Button>
-        <Button variant="ghost" disabled={measuring} onClick={() => void measure()}>
-          <ScanLine size={16} />
-          {value.some((c) => c.source !== 'swatch') ? 'Measure again' : 'Measure from photo'}
-        </Button>
+      <div className="flex gap-2">
+        <IconButton label="Pick a color from the photo" className="size-12 border border-control bg-surface" disabled={isPending} onClick={() => setPicking(true)}>
+          <Pipette size={18} />
+        </IconButton>
         {value.length < MAX_COLORS && (
           <Select
             aria-label="Add a color by name"
-            className="w-44"
+            className="min-w-0 flex-1 sm:max-w-56"
+            disabled={isPending}
             value=""
             onChange={(event) => {
               const family = event.target.value as ColorFamily;
-              onChange([...value, { family, hex: COLOR_HEX[family], source: 'swatch' }]);
+              rank([...value, { family, hex: COLOR_HEX[family], source: 'swatch' }]);
             }}
           >
             <option value="" disabled>Add by name</option>
@@ -120,9 +104,10 @@ export function ColorEditor({ imageId, value, source, onChange }: {
       {picking && (
         <Eyedropper
           imageId={imageId}
-          canAdd={value.length > 0 && value.length < MAX_COLORS}
+          count={value.length}
+          max={MAX_COLORS}
           onClose={() => setPicking(false)}
-          onPick={(color, as) => onChange(as === 'extra' ? [...value, color] : [color, ...value.slice(1)])}
+          onPick={(color, as) => rank(as === 'add' ? [...value, color] : [color, ...value.slice(1)])}
         />
       )}
     </div>

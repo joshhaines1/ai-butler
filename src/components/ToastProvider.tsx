@@ -28,14 +28,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live={toast?.tone === 'error' ? 'assertive' : 'polite'}
-        className="pointer-events-none fixed inset-x-0 top-[calc(8px+env(safe-area-inset-top))] z-40 flex justify-center px-4 md:top-4 md:pl-60"
+        className="pointer-events-none fixed inset-x-0 top-[calc(8px+env(safe-area-inset-top))] z-40 flex justify-center px-4 md:top-[calc(80px+env(safe-area-inset-top))]"
       >
         {toast && (
           <div
             key={toast.key}
             onPointerEnter={() => setHeld(true)}
             onPointerLeave={() => setHeld(false)}
-            className="pointer-events-auto flex w-full max-w-md items-center gap-1 rounded-2xl bg-graphite py-1.5 pr-1.5 pl-4 text-sm text-mist shadow-lg dark:bg-mist dark:text-graphite"
+            className="toast pointer-events-auto flex w-full max-w-md items-center gap-1 rounded-2xl bg-surface py-1.5 pr-1.5 pl-4 text-sm text-ink shadow-[0_10px_30px_rgb(34_37_38/0.18)]"
           >
             <p className="flex-1 py-2">{toast.message}</p>
             {toast.action && (

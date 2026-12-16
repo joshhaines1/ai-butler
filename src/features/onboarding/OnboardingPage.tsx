@@ -5,7 +5,7 @@ import { useUser } from '@/app/session';
 import { useAutosave } from '@/app/useAutosave';
 import { Brand } from '@/components/Brand';
 import { AboutFields, ComfortFields, StyleFields } from '@/components/ProfileFields';
-import { Button, Loading } from '@/components/ui';
+import { Button, Loading, cx } from '@/components/ui';
 import type { Profile } from '@/domain/schemas';
 
 const STEPS = [
@@ -46,12 +46,21 @@ function Steps({ profile }: { profile: Profile }) {
         <Brand />
         <Button variant="ghost" disabled={finish.isPending} onClick={() => done('/')}>Skip setup</Button>
       </div>
-      <p className="mt-8 text-sm text-muted">Step {step + 1} of {STEPS.length}</p>
-      <h1 ref={heading} tabIndex={-1} className="mt-1 mb-6 text-3xl font-semibold tracking-tight outline-none">{title}</h1>
-      <Fields value={value} change={change} />
-      <div className="mt-auto flex justify-between gap-2 pt-8">
+      <div className="mt-6 flex items-center gap-3 md:mt-12">
+        <p className="shrink-0 text-sm text-muted">Step {step + 1} of {STEPS.length}</p>
+        <div aria-hidden className="flex flex-1 gap-1.5">
+          {STEPS.map((item, i) => (
+            <span key={item.title} className={cx('h-2 flex-1 rounded-full border', i <= step ? 'border-selected-line bg-primary' : 'border-line')} />
+          ))}
+        </div>
+      </div>
+      <h1 ref={heading} tabIndex={-1} className="mt-4 mb-5 text-[28px] leading-9 font-semibold tracking-[-0.02em] outline-none md:text-[36px] md:leading-[44px]">{title}</h1>
+      <div className="card p-4 md:p-6">
+        <Fields value={value} change={change} />
+      </div>
+      <div className="flex justify-between gap-2 pt-5">
         {step > 0 ? <Button variant="ghost" onClick={() => setStep(step - 1)}>Back</Button> : <span />}
-        <Button variant="primary" disabled={finish.isPending} onClick={() => (last ? done('/') : setStep(step + 1))}>
+        <Button variant="primary" className="min-w-36" disabled={finish.isPending} onClick={() => (last ? done('/') : setStep(step + 1))}>
           {last ? 'Finish' : 'Continue'}
         </Button>
       </div>

@@ -17,7 +17,7 @@ test('saving the last photo confirms', async ({ page }) => {
   await start(page);
   await go(page, 'Add');
   await page.getByTestId('library-input').setInputFiles({ name: 'a.jpg', mimeType: 'image/jpeg', buffer: await photo(page, '#333333') });
-  await page.getByRole('radio', { name: 'Top', exact: true }).click();
+  await page.getByLabel('Category', { exact: true }).selectOption('top');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText(/That’s all of them/)).toBeVisible();
 });
@@ -46,6 +46,49 @@ test('a toast never covers the action bar', async ({ page }) => {
   await page.getByRole('button', { name: 'Change…' }).click({ timeout: 2000 });
 });
 
+test('light is the default, even on a dark device, and dark can still be chosen', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await startWithSamples(page);
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await go(page, 'Settings');
+  await page.getByRole('radio', { name: 'Dark', exact: true }).click();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await page.reload();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('radio', { name: 'Match device' }).click();
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(html).toHaveAttribute('data-theme', 'light');
+});
+
+test('Dress me is on the first screen', async ({ page }) => {
+  await startWithSamples(page);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const box = (await page.getByRole('button', { name: 'Dress me' }).boundingBox())!;
+  const { width, height } = page.viewportSize()!;
+  expect(box.y + box.height).toBeLessThanOrEqual(height - (width < 768 ? 64 : 0));
+});
+
+test('a picker left open survives the first photo arriving, and a drop anywhere on Add works', async ({ page }) => {
+  await start(page);
+  await go(page, 'Add');
+  const buffer = await photo(page, '#333333');
+  const input = (await page.getByTestId('library-input').elementHandle())!;
+  await input.setInputFiles({ name: 'a.jpg', mimeType: 'image/jpeg', buffer });
+  const queued = page.getByRole('list', { name: 'Photo queue' }).getByRole('button');
+  await expect(queued).toHaveCount(1);
+  expect(await input.evaluate((node) => node.isConnected)).toBe(true);
+  await input.setInputFiles({ name: 'b.jpg', mimeType: 'image/jpeg', buffer });
+  await expect(queued).toHaveCount(2);
+
+  await page.getByRole('heading', { level: 1 }).evaluate((node, data) => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], 'c.jpg', { type: 'image/jpeg' }));
+    node.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer }));
+  }, buffer.toString('base64'));
+  await expect(queued).toHaveCount(3);
+});
+
 test('closing a sheet returns focus', async ({ page }) => {
   await startWithSamples(page);
   await go(page, 'Closet');
@@ -59,14 +102,14 @@ test('closing a sheet returns focus', async ({ page }) => {
 
 test('switching to Now afterwards still logs a planned outfit on its date', async ({ page }) => {
   await startWithSamples(page);
-  await page.getByRole('radio', { name: 'Pick date & time' }).click();
+  await page.getByLabel('When', { exact: true }).selectOption('later');
   const date = new Date(Date.now() + 4 * 86_400_000);
   await page.getByLabel('Date', { exact: true }).fill(
     `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`,
   );
   await page.getByRole('button', { name: 'Dress me' }).click();
   await expect(page.getByRole('article')).toHaveCount(3);
-  await page.getByRole('radio', { name: 'Now' }).click();
+  await page.getByLabel('When', { exact: true }).selectOption('now');
   await page.getByRole('article').first().getByRole('button', { name: 'Wear this' }).click();
   await expect(page.getByText(/^Planned for/)).toBeVisible();
   const [event] = await readStore<{ wornAt: string }>(page, 'wears');

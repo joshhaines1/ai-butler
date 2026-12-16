@@ -20,7 +20,16 @@ const SHAPES = {
   tie: '<path d="M127 70H173L162 110 188 290 150 340 112 290 138 110Z" fill="{c}"/><path d="M138 110h24" fill="none"/>',
 } as const;
 
-type Shape = keyof typeof SHAPES;
+export type Shape = keyof typeof SHAPES;
+
+/** One drawing from the sample closet, on a clear background. */
+export function garmentArt(shape: Shape, family: ColorFamily, background = '') {
+  const dark = family === 'black' || family === 'charcoal' || family === 'navy';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 300 400">${background}
+    <g stroke="${dark ? '#7c878e' : '#34393b'}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+      ${SHAPES[shape].replace('{c}', COLOR_HEX[family])}
+    </g></svg>`;
+}
 type Extra = Partial<NewGarment['details']>;
 type Row = [name: string, category: Category, type: string, color: ColorFamily, shape: Shape, extra?: Extra];
 
@@ -63,12 +72,7 @@ export async function buildSampleCloset(): Promise<NewGarment[]> {
   const items: NewGarment[] = [];
   for (const [name, category, subcategory, family, shape, extra] of ROWS) {
     const hex = COLOR_HEX[family];
-    const dark = family === 'black' || family === 'charcoal' || family === 'navy';
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 300 400">
-      <rect width="300" height="400" fill="#fff"/>
-      <g stroke="${dark ? '#7c878e' : '#34393b'}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
-        ${SHAPES[shape].replace('{c}', hex)}
-      </g></svg>`;
+    const svg = garmentArt(shape, family, '<rect width="300" height="400" fill="#fff"/>');
     items.push({
       isSample: true,
       // Stored as JPEG like any photo, so backups never need to accept SVG.

@@ -1,6 +1,7 @@
-import { Check, WashingMachine } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { Link } from 'react-router';
 import { useAction, useGarments } from '@/app/data';
+import { Art } from '@/components/Art';
 import { Photo } from '@/components/Photo';
 import { useToast } from '@/components/toast';
 import { Button, Empty, Loading, PageHeader, buttonClass } from '@/components/ui';
@@ -36,19 +37,19 @@ export function LaundryPage() {
         )}
       />
       {washing.length ? (
-        <ul aria-label="In the wash" className="grid gap-2 lg:grid-cols-2">
+        <ul aria-label="In the wash" className="card divide-y divide-line px-3 md:px-5">
           {washing.map((g) => (
-            <li key={g.id} className="flex items-center gap-3 rounded-2xl border border-line p-2 pr-3">
+            <li key={g.id} className="flex items-center gap-3 py-3">
               <Link to={`/closet/${g.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl">
-                <Photo id={g.imageId} className="h-20 w-16 shrink-0 rounded-xl border border-line" />
-                <span className="truncate text-[15px] font-medium">{displayName(g)}</span>
+                <span className="shrink-0 rounded-xl bg-board p-1"><Photo id={g.imageId} className="h-16 w-12 rounded-lg" /></span>
+                <span className="min-w-0 text-[15px] font-medium break-words">{displayName(g)}</span>
               </Link>
               <Button aria-label={`Mark ${displayName(g)} clean`} onClick={() => markClean([g.id])}>Clean</Button>
             </li>
           ))}
         </ul>
       ) : (
-        <Empty icon={<WashingMachine />} title="Nothing in the wash" actions={<Link to="/closet" className={buttonClass()}>Open closet</Link>}>
+        <Empty art={<Art pieces={[['knit', 'gray'], ['tee', 'white']]} className="h-full" />} title="Nothing in the wash" actions={<Link to="/closet" className={buttonClass()}>Open closet</Link>}>
           When you wear an outfit, I’ll offer to move it here.
         </Empty>
       )}

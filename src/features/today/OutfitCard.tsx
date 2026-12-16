@@ -1,6 +1,7 @@
 import { Bookmark, Check, Repeat2, ThumbsDown } from 'lucide-react';
 import { useState } from 'react';
 import { useAction, useGarmentMap, useLooks, useWears } from '@/app/data';
+import { OutfitBoard } from '@/components/OutfitBoard';
 import { Photo } from '@/components/Photo';
 import { useToast } from '@/components/toast';
 import { Button, cx } from '@/components/ui';
@@ -16,12 +17,15 @@ import { useButler } from './useButler';
 interface Props {
   outfit: ShownOutfit;
   result: Result;
+  /** The first choice, given the most room. */
+  lead: boolean;
+  animate: boolean;
   onChange(next: ShownOutfit): void;
   onReject(): void;
   onRestore(): void;
 }
 
-export function OutfitCard({ outfit, result, onChange, onReject, onRestore }: Props) {
+export function OutfitCard({ outfit, result, lead, animate, onChange, onReject, onRestore }: Props) {
   const garments = useGarmentMap();
   const { data: looks = [] } = useLooks();
   const { data: wears = [] } = useWears();
@@ -106,60 +110,68 @@ export function OutfitCard({ outfit, result, onChange, onReject, onRestore }: Pr
   }
 
   return (
-    <article aria-label={outfit.title} className={cx('flex flex-col gap-4 rounded-3xl border p-4', worn ? 'border-ink' : 'border-line')}>
-      <div>
-        <h3 className="text-lg font-semibold">{outfit.title}</h3>
-        <p className="mt-0.5 text-sm text-muted">{outfit.reason}</p>
-      </div>
-
-      <ul className="grid grid-cols-3 gap-2">
-        {outfit.items.map(({ garmentId }) => {
-          const garment = garments.get(garmentId);
-          return (
-            <li key={garmentId} className="min-w-0">
-              {garment ? (
-                <button
-                  type="button"
-                  disabled={worn}
-                  aria-label={`Swap ${displayName(garment)}`}
-                  onClick={() => setSwapping(garment)}
-                  className="w-full rounded-xl text-left"
-                >
-                  <span className="relative block">
-                    <Photo id={garment.imageId} className="aspect-[3/4] rounded-xl border border-line" />
-                    {!worn && (
-                      <span aria-hidden className="absolute right-1 bottom-1 flex size-7 items-center justify-center rounded-full bg-mist text-graphite">
-                        <Repeat2 size={15} />
-                      </span>
-                    )}
-                  </span>
-                  <span className="mt-1 block truncate text-xs">{displayName(garment)}</span>
-                </button>
-              ) : (
-                <span className="text-xs text-muted">Removed</span>
+    <article
+      aria-label={outfit.title}
+      className={cx(
+        'card flex flex-col gap-4 border p-3',
+        worn ? 'border-selected-line' : 'border-transparent',
+        lead && 'sm:col-span-2 sm:grid sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] sm:gap-5',
+      )}
+    >
+      <OutfitBoard
+        ids={ids}
+        animate={animate}
+        piece={(id) => {
+          const garment = garments.get(id);
+          return garment ? (
+            <button
+              type="button"
+              disabled={worn}
+              aria-label={`Swap ${displayName(garment)}`}
+              title={displayName(garment)}
+              onClick={() => setSwapping(garment)}
+              className="press relative block w-full rounded-lg"
+            >
+              <Photo id={garment.imageId} className="aspect-[3/4] rounded-lg" />
+              {!worn && (
+                <span aria-hidden className="absolute right-1 bottom-1 flex size-6 items-center justify-center rounded-full bg-mist text-graphite">
+                  <Repeat2 size={14} />
+                </span>
               )}
-            </li>
+            </button>
+          ) : (
+            <span className="flex aspect-[3/4] items-center justify-center text-xs text-muted">Removed</span>
           );
-        })}
-      </ul>
+        }}
+      />
 
-      {changed && <p role="status" className="text-sm font-medium text-danger">Part of this is no longer available. Swap it or ask again.</p>}
+      <div className={cx('flex min-w-0 flex-1 flex-col gap-3 px-1', lead && 'sm:py-3')}>
+        <div>
+          <h3 className={cx('font-semibold tracking-[-0.01em]', lead ? 'text-xl' : 'text-lg')}>{outfit.title}</h3>
+          <p className="mt-1 text-[15px] leading-relaxed">{outfit.reason}</p>
+          <p className="mt-2 text-sm leading-relaxed text-muted">
+            {ids.flatMap((id) => garments.get(id) ?? []).map(displayName).join(', ')}
+          </p>
+        </div>
 
-      <div className="mt-auto flex flex-wrap gap-2">
-        <Button variant="primary" className="w-full" disabled={busy || worn || changed} onClick={() => void wearThis()}>
-          {worn && <Check size={17} />}
-          {worn ? 'Logged' : 'Wear this'}
-        </Button>
-        <Button className="flex-1" aria-pressed={!!saved} disabled={save.isPending} onClick={() => save.mutate()}>
-          <Bookmark size={16} fill={saved ? 'currentColor' : 'none'} />
-          {saved ? 'Saved' : 'Save'}
-        </Button>
-        {!worn && (
-          <Button variant="ghost" className="flex-1 whitespace-nowrap" disabled={reject.isPending} onClick={rejectThis}>
-            <ThumbsDown size={16} />
-            Not for me
+        {changed && <p role="status" className="text-sm font-medium text-danger">Part of this is no longer available. Swap it or ask again.</p>}
+
+        <div className="mt-auto flex flex-wrap gap-2">
+          <Button variant={lead ? 'primary' : 'secondary'} className="w-full" disabled={busy || worn || changed} onClick={() => void wearThis()}>
+            {worn && <Check size={17} />}
+            {worn ? 'Logged' : 'Wear this'}
           </Button>
-        )}
+          <Button variant="ghost" className="flex-1 px-3" aria-pressed={!!saved} disabled={save.isPending} onClick={() => save.mutate()}>
+            <Bookmark size={16} fill={saved ? 'currentColor' : 'none'} />
+            {saved ? 'Saved' : 'Save'}
+          </Button>
+          {!worn && (
+            <Button variant="ghost" className="flex-1 px-3 whitespace-nowrap" disabled={reject.isPending} onClick={rejectThis}>
+              <ThumbsDown size={16} />
+              Not for me
+            </Button>
+          )}
+        </div>
       </div>
 
       {swapping && (
