@@ -1,0 +1,81 @@
+import { expect, test } from '@playwright/test';
+import { go, mockWeather, photo, start, startWithSamples, readStore } from './helpers';
+
+test.beforeEach(async ({ page }) => mockWeather(page));
+
+test('deleting an item returns to the closet', async ({ page }) => {
+  await startWithSamples(page);
+  await go(page, 'Closet');
+  await page.getByRole('link', { name: /Burgundy tie/ }).click();
+  await page.getByRole('button', { name: 'Delete this piece' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(page).toHaveURL(/\/closet$/);
+  await expect(page.getByText('Burgundy tie deleted.')).toBeVisible();
+});
+
+test('saving the last photo confirms', async ({ page }) => {
+  await start(page);
+  await go(page, 'Add');
+  await page.getByTestId('library-input').setInputFiles({ name: 'a.jpg', mimeType: 'image/jpeg', buffer: await photo(page, '#333333') });
+  await page.getByRole('radio', { name: 'Top', exact: true }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText(/That’s all of them/)).toBeVisible();
+});
+
+test('deleting everything leaves select mode', async ({ page }) => {
+  await startWithSamples(page);
+  await go(page, 'Closet');
+  await page.getByRole('button', { name: 'Select', exact: true }).click();
+  await page.getByRole('button', { name: 'Select all' }).click();
+  await page.getByRole('button', { name: 'Delete selected' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: 'Try a sample closet' }).click();
+  await expect(page.getByRole('button', { name: 'Select', exact: true })).toBeVisible();
+  await expect(page.getByText('Sample closet loaded.')).toBeVisible();
+});
+
+test('a toast never covers the action bar', async ({ page }) => {
+  await startWithSamples(page);
+  await page.getByRole('button', { name: 'Dress me' }).click();
+  await page.getByRole('article').first().getByRole('button', { name: 'Wear this' }).click();
+  await page.getByRole('button', { name: 'Move to laundry' }).click();
+  await expect(page.getByText('Logged, and moved to laundry.')).toBeVisible();
+  await go(page, 'Closet');
+  await page.getByRole('button', { name: 'Select', exact: true }).click();
+  await page.getByRole('button', { name: 'Select all' }).click();
+  await page.getByRole('button', { name: 'Change…' }).click({ timeout: 2000 });
+});
+
+test('closing a sheet returns focus', async ({ page }) => {
+  await startWithSamples(page);
+  await go(page, 'Closet');
+  const filters = page.getByRole('button', { name: /^Filters/ });
+  await filters.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(filters).toBeFocused();
+});
+
+test('switching to Now afterwards still logs a planned outfit on its date', async ({ page }) => {
+  await startWithSamples(page);
+  await page.getByRole('radio', { name: 'Pick date & time' }).click();
+  const date = new Date(Date.now() + 4 * 86_400_000);
+  await page.getByLabel('Date', { exact: true }).fill(
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`,
+  );
+  await page.getByRole('button', { name: 'Dress me' }).click();
+  await expect(page.getByRole('article')).toHaveCount(3);
+  await page.getByRole('radio', { name: 'Now' }).click();
+  await page.getByRole('article').first().getByRole('button', { name: 'Wear this' }).click();
+  await expect(page.getByText(/^Planned for/)).toBeVisible();
+  const [event] = await readStore<{ wornAt: string }>(page, 'wears');
+  expect(new Date(event!.wornAt).getTime()).toBeGreaterThan(Date.now() + 2 * 86_400_000);
+});
+
+test('blocked storage explains itself', async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, 'localStorage', { get: () => { throw new DOMException('blocked', 'SecurityError'); } }));
+  await page.goto('/');
+  await expect(page.getByRole('alert')).toContainText('can’t open storage');
+});
