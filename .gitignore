@@ -9,3 +9,9 @@ playwright-report
 
 # Closet exports contain personal photos and profile details
 *.ndjson
+
+# Locally installed agent skills
+.agents/
+.claude/skills/
+.continue/skills/
+skills-lock.json
