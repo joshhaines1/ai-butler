@@ -30,7 +30,7 @@ export const stack = readStatus();
 
 export function testApp() {
   const { db, close } = createDatabase(stack.DB_URL);
-  const app = createApp({ db, keys: supabaseKeys(stack.API_URL), supabaseUrl: stack.API_URL, webOrigins: ['http://localhost:5173'] });
+  const app = createApp({ db, keys: supabaseKeys(stack.API_URL), supabaseUrl: stack.API_URL, supabasePublishableKey: stack.ANON_KEY, webOrigins: ['http://localhost:5173'] });
   return { app, db, close };
 }
 

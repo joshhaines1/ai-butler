@@ -1,6 +1,9 @@
 /**
- * The one file to change when the backend arrives.
- * Replace each implementation with one that satisfies ./contracts and the UI follows.
+ * Chooses the implementation of each contract in ./contracts, and the UI follows.
+ *
+ * - Nothing configured: the local demo. Everything lives in this browser.
+ * - VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY: real accounts, closet still in the browser.
+ * - Those plus VITE_API_URL: real accounts, closet and photos on the API.
  */
 import type { Services } from './contracts';
 import { createLocalAuth } from './local/auth';
@@ -9,19 +12,28 @@ import { createRepository } from './local/repository';
 import { createDemoButler } from './mock/butler';
 import { noopTagger } from './mock/tagger';
 import { createRemoteAuth } from './remote/auth';
+import { createApi } from './remote/http';
+import { createRemoteRepository } from './remote/repository';
 import { createSupabase, readRemoteConfig } from './remote/supabase';
 import { openMeteo } from './weather/openMeteo';
 
-const db = new ButlerDB();
 const remote = readRemoteConfig();
+const supabase = remote && createSupabase(remote);
+const api = remote?.apiUrl && supabase
+  ? createApi({
+      apiUrl: remote.apiUrl,
+      getToken: async () => (await supabase.auth.getSession()).data.session?.access_token ?? null,
+    })
+  : null;
+// Opened only when something lives in the browser, so an API build never creates the database.
+let db: ButlerDB | undefined;
+const local = () => (db ??= new ButlerDB());
 
 export const services: Services = {
-  // Real accounts when a backend is configured. The closet itself still lives in this browser,
-  // keyed by the account's ID, until the data services move to the API.
-  auth: remote ? createRemoteAuth(createSupabase(remote)) : createLocalAuth(db),
+  auth: supabase ? createRemoteAuth(supabase) : createLocalAuth(local()),
   weather: openMeteo,
   forUser(userId) {
-    const repository = createRepository(db, userId);
+    const repository = api ? createRemoteRepository(api) : createRepository(local(), userId);
     return {
       ...repository,
       butler: createDemoButler(repository.closet.list, repository.wears.list),

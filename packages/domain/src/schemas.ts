@@ -195,3 +195,25 @@ export const suggestResponseSchema = z.object({
   missing: z.array(z.string().max(300)),
 });
 export type SuggestResponse = z.infer<typeof suggestResponseSchema>;
+
+/*
+ * What a client may send to change a record. Unknown keys are stripped, so an ID, owner or
+ * timestamp in a patch is ignored. The result of applying one is checked again with the full
+ * schema, which catches combinations a patch can't see on its own, like a type from another
+ * category.
+ */
+export const garmentPatchSchema = detailsSchema
+  .extend({
+    category: z.enum(CATEGORIES),
+    preference: preferenceSchema,
+    pinned: z.boolean(),
+    status: z.enum(STATUSES),
+    fieldSource: fieldSourceSchema,
+  })
+  .partial();
+
+export const draftPatchSchema = detailsSchema
+  .extend({ preference: preferenceSchema, pinned: z.boolean(), fieldSource: fieldSourceSchema })
+  .partial();
+
+export const profilePatchSchema = profileSchema.omit({ userId: true }).partial();

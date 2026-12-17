@@ -8,7 +8,7 @@ import { sql } from 'drizzle-orm';
 import { boolean, jsonb, pgTable, primaryKey, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 const owner = () => uuid('user_id').notNull();
-const createdAt = () => timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow();
+const createdAt = () => timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow();
 const textArray = (name: string) => text(name).array().notNull().default(sql`'{}'`);
 
 const detailColumns = () => ({
@@ -46,7 +46,7 @@ export const profiles = pgTable('profiles', {
   home: jsonb('home').$type<Place>(),
   units: text('units').notNull().default('C'),
   onboarded: boolean('onboarded').notNull().default(false),
-  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }),
 });
 
 export const images = pgTable('images', {
@@ -59,7 +59,7 @@ export const garments = pgTable('garments', {
   userId: owner(),
   id: text('id').notNull(),
   createdAt: createdAt(),
-  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   category: text('category').notNull(),
   ...detailColumns(),
   status: text('status').notNull().default('available'),
@@ -80,7 +80,7 @@ export const wearEvents = pgTable('wear_events', {
   id: text('id').notNull(),
   createdAt: createdAt(),
   garmentIds: text('garment_ids').array().notNull(),
-  wornAt: timestamp('worn_at', { withTimezone: true, mode: 'string' }).notNull(),
+  wornAt: timestamp('worn_at', { withTimezone: true, mode: 'date' }).notNull(),
   context: jsonb('context').$type<OutfitContext>(),
   clearedPinIds: textArray('cleared_pin_ids'),
   launderedIds: textArray('laundered_ids'),

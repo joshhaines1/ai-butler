@@ -19,7 +19,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "test": "npm run test --workspaces --if-present",
-    "test:api": "npm run test:integration -w @butler/api",
+    "test:api": "npm run test:integration -w @butler/api && npm run test:remote -w @butler/web",
     "test:e2e": "npm run test:e2e -w @butler/web"
   },
   "devDependencies": {

@@ -2,7 +2,15 @@
 
 A responsive web app that keeps a photographed closet and suggests outfits for the occasion, weather, date and time.
 
-The backend is being built (see the plan in [docs/backend-contract.md](docs/backend-contract.md)). Out of the box the app runs as a demo: the database lives in the browser and the AI agent and sign-in are stand-ins. With a backend configured, sign-in uses real accounts through Supabase. The closet still lives in the browser until the data services move to the API.
+The backend is being built (see [docs/backend-contract.md](docs/backend-contract.md)). The app runs in one of three modes, chosen by environment variables in `apps/web`:
+
+| Mode | Set | Accounts | Closet and photos |
+|---|---|---|---|
+| Demo (default) | nothing | Local profiles, no security | This browser (IndexedDB) |
+| Accounts only | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase Auth | This browser |
+| Full backend | those and `VITE_API_URL` | Supabase Auth | The API: Postgres and Storage |
+
+The outfit agent and the vision tagger are still stand-ins in every mode. Export and import aren't available in the full-backend mode yet.
 
 ## Run it
 
@@ -22,8 +30,9 @@ Also needs Docker running and the [Supabase CLI](https://supabase.com/docs/guide
 
 ```sh
 cp apps/api/.env.example apps/api/.env
-cp apps/web/.env.example apps/web/.env.local   # then paste PUBLISHABLE_KEY from `supabase status -o env`
-npm run dev:all                                # local Supabase, the API on :8787 and the app on :5173
+cp apps/web/.env.example apps/web/.env.local
+# In both files, paste PUBLISHABLE_KEY from `supabase status -o env` where a key is asked for.
+npm run dev:all   # local Supabase, the API on :8787 and the app on :5173
 ```
 
 `supabase start` applies the migrations in `supabase/migrations/`. Supabase Studio is at http://127.0.0.1:54323, and sign-up emails, if confirmations are turned on, land in Mailpit at http://127.0.0.1:54324.
@@ -90,6 +99,8 @@ This is an npm workspaces monorepo. Run every command from the root. The app imp
 
 ESLint stops UI code from importing storage or mocks directly, and stops the domain package from importing app or browser code.
 
+The data rules are tested once and run twice: [apps/web/src/test/contract/suite.ts](apps/web/src/test/contract/suite.ts) runs against the local store in `npm test`, and against the real API in `npm run test:api`.
+
 ## Check it
 
 ```sh
@@ -98,7 +109,7 @@ npm run lint
 npm test
 npx playwright install chromium webkit   # first time only
 npm run test:e2e
-npm run test:api                          # API against local Supabase; needs `supabase start`
+npm run test:api                          # API tests, then the contract suite over HTTP; needs `supabase start`
 ```
 
 The browser tests also build the app with a scriptable fake vision model (`e2e/fake/`) to test slow, wrong and failing answers. It is never part of the normal build.

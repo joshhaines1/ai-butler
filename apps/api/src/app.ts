@@ -6,16 +6,20 @@ import type { JWTVerifyGetKey } from 'jose';
 import { requireUser, type AuthVariables } from './auth';
 import { withUser, type Database } from './db/client';
 import { handleError, notFound } from './errors';
+import { photoStoreFor, userRoutes, type RouteDeps } from './routes';
 
 export interface AppDeps {
   db: Database;
   keys: JWTVerifyGetKey;
   /** The Supabase project URL. Tokens must be issued by <url>/auth/v1. */
   supabaseUrl: string;
+  supabasePublishableKey: string;
   webOrigins: string[];
+  /** Tests can swap photo storage. */
+  photos?: RouteDeps['photos'];
 }
 
-export function createApp({ db, keys, supabaseUrl, webOrigins }: AppDeps) {
+export function createApp({ db, keys, supabaseUrl, supabasePublishableKey, webOrigins, photos }: AppDeps) {
   const issuer = new URL('/auth/v1', supabaseUrl).toString();
 
   const authed = new Hono<{ Variables: AuthVariables }>()
@@ -28,11 +32,12 @@ export function createApp({ db, keys, supabaseUrl, webOrigins }: AppDeps) {
         return row?.uid ?? null;
       });
       return c.json({ userId });
-    });
+    })
+    .route('/', userRoutes({ db, photos: photos ?? photoStoreFor(supabaseUrl, supabasePublishableKey) }));
 
   return new Hono()
     .use(secureHeaders())
-    .use(cors({ origin: webOrigins, allowHeaders: ['Authorization', 'Content-Type'], maxAge: 600 }))
+    .use(cors({ origin: webOrigins, allowHeaders: ['Authorization', 'Content-Type'], allowMethods: ['GET', 'POST', 'PATCH', 'DELETE'], maxAge: 600 }))
     .get('/health', async (c) => {
       await db.execute(sql`select 1`);
       return c.json({ ok: true });

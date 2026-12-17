@@ -4,6 +4,8 @@ const schema = z.object({
   PORT: z.coerce.number().int().positive().default(8787),
   DATABASE_URL: z.url(),
   SUPABASE_URL: z.url(),
+  /** The publishable (anon) key, sent to Storage alongside the user's token. Not a secret. */
+  SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
   WEB_ORIGINS: z
     .string()
     .default('http://localhost:5173')

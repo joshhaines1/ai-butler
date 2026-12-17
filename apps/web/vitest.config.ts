@@ -3,5 +3,6 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
-  test: { include: ['src/**/*.test.ts'] },
+  // *.remote.test.ts needs the real API; see vitest.remote.config.ts.
+  test: { include: ['src/**/*.test.ts'], exclude: ['src/**/*.remote.test.ts'] },
 });
