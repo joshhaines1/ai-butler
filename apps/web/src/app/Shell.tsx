@@ -1,4 +1,5 @@
 import { Bookmark, House, Plus, Settings, Shirt, WashingMachine, type LucideIcon } from 'lucide-react';
+import { useSyncExternalStore } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { Brand, Mark } from '@/components/Brand';
 import { cx } from '@/components/ui';
@@ -6,6 +7,7 @@ import { plural } from '@/lib/format';
 import { UploadProvider } from '@/features/add/UploadProvider';
 import { useUploads } from '@/features/add/uploads';
 import { WearProvider } from '@/features/looks/WearProvider';
+import { services } from '@/services';
 
 const NAV: [string, string, LucideIcon][] = [
   ['/', 'Today', House],
@@ -36,6 +38,7 @@ export function Shell() {
           {/* clip, not hidden, which would break the sticky action bars. */}
           <main id="main" tabIndex={-1} className="overflow-x-clip outline-none">
             <div className="mx-auto w-full max-w-[1120px] px-5 pt-[calc(16px+env(safe-area-inset-top))] pb-[calc(var(--tabbar)+24px+env(safe-area-inset-bottom))] md:pr-[max(40px,env(safe-area-inset-right))] md:pl-10 md:pt-[calc(48px+env(safe-area-inset-top))] md:pb-14">
+              <OfflineBanner />
               <UploadBanner />
               <Outlet />
             </div>
@@ -139,6 +142,26 @@ function TabBar() {
         ))}
       </ul>
     </nav>
+  );
+}
+
+const watchOnline = (onChange: () => void) => {
+  window.addEventListener('online', onChange);
+  window.addEventListener('offline', onChange);
+  return () => {
+    window.removeEventListener('online', onChange);
+    window.removeEventListener('offline', onChange);
+  };
+};
+
+/** Only when the closet lives on the server. In the browser, everything but weather works offline. */
+function OfflineBanner() {
+  const online = useSyncExternalStore(watchOnline, () => navigator.onLine, () => true);
+  if (online || services.dataLocation !== 'server') return null;
+  return (
+    <p role="status" className="mr-12 mb-4 flex min-h-11 items-center rounded-xl border border-line bg-surface px-4 text-sm font-medium md:mr-0">
+      You’re offline. Changes won’t save until you reconnect.
+    </p>
   );
 }
 

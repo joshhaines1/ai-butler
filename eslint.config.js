@@ -16,7 +16,7 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': ['error', {
         patterns: [{
-          group: ['dexie', '**/services/local/**', '**/services/mock/**', '**/services/weather/**'],
+          group: ['dexie', '**/services/local/**', '**/services/mock/**', '**/services/remote/**', '**/services/weather/**'],
           message: 'Import from @/services instead.',
         }],
       }],

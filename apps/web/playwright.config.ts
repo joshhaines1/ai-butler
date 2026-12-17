@@ -16,6 +16,8 @@ const sizes = {
 
 export default defineConfig({
   testDir: './e2e',
+  // Those run against the real backend: playwright.remote.config.ts.
+  testIgnore: ['remote/**'],
   timeout: 75_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,

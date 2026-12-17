@@ -20,7 +20,8 @@
     "lint": "eslint .",
     "test": "npm run test --workspaces --if-present",
     "test:api": "npm run test:integration -w @butler/api && npm run test:remote -w @butler/web",
-    "test:e2e": "npm run test:e2e -w @butler/web"
+    "test:e2e": "npm run test:e2e -w @butler/web",
+    "test:e2e:remote": "npm run test:e2e:remote -w @butler/web"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

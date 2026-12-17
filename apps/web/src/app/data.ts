@@ -3,12 +3,18 @@ import { useCallback, useMemo } from 'react';
 import { useToast } from '@/components/toast';
 import { wearStats } from '@butler/domain/garments';
 import { friendlyError } from '@/lib/errors';
-import type { UserServices } from '@/services';
+import { isSignedOut, type UserServices } from '@/services';
 import { useUser } from './session';
 
 function useUserQuery<T>(key: string, load: (api: UserServices) => Promise<T>) {
   const { user, api } = useUser();
-  return useQuery({ queryKey: ['user', user.id, key], queryFn: () => load(api), throwOnError: true });
+  return useQuery({
+    queryKey: ['user', user.id, key],
+    queryFn: () => load(api),
+    // A read refused because the session ended waits on the loading screen while the sign-out it
+    // started takes the user to sign-in. Thrown, it would leave the error page up instead.
+    throwOnError: (error) => !isSignedOut(error),
+  });
 }
 
 export const useProfile = () => useUserQuery('profile', (api) => api.profile.get());

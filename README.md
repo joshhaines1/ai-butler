@@ -10,6 +10,8 @@ The backend is being built (see [docs/backend-contract.md](docs/backend-contract
 | Accounts only | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase Auth | This browser |
 | Full backend | those and `VITE_API_URL` | Supabase Auth | The API: Postgres and Storage |
 
+In the full-backend mode, reads and safe-to-repeat writes are retried through brief outages, reads wait while the device is offline, and a banner says changes won't save until it reconnects. An ended session returns to sign-in with a message.
+
 The outfit agent and the vision tagger are still stand-ins in every mode. Export and import aren't available in the full-backend mode yet.
 
 ## Run it
@@ -110,6 +112,7 @@ npm test
 npx playwright install chromium webkit   # first time only
 npm run test:e2e
 npm run test:api                          # API tests, then the contract suite over HTTP; needs `supabase start`
+npm run test:e2e:remote                   # browser tests against the real API and Supabase; needs `supabase start`
 ```
 
 The browser tests also build the app with a scriptable fake vision model (`e2e/fake/`) to test slow, wrong and failing answers. It is never part of the normal build.

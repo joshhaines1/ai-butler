@@ -136,6 +136,8 @@ export interface WeatherService {
 }
 
 export interface Services {
+  /** Where the closet lives, which decides how the UI treats being offline. */
+  readonly dataLocation: 'browser' | 'server';
   auth: AuthService;
   weather: WeatherService;
   forUser(userId: string): UserServices;

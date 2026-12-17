@@ -7,6 +7,7 @@ import { SessionProvider } from './app/SessionProvider';
 import { ToastProvider } from './components/ToastProvider';
 import { watchInputMode } from './lib/inputMode';
 import { watchSystemTheme } from './lib/theme';
+import { services } from './services';
 import './styles/theme.css';
 
 watchSystemTheme();
@@ -14,8 +15,14 @@ watchInputMode();
 
 const client = new QueryClient({
   defaultOptions: {
-    // Storage is on the device, so reads and writes must keep working offline.
-    queries: { networkMode: 'always', retry: false },
+    queries: {
+      // In the browser, storage is on the device, so reads keep working offline. On the server,
+      // reads wait for the connection to return instead of failing, then catch up by themselves.
+      networkMode: services.dataLocation === 'server' ? 'online' : 'always',
+      // The API client already retries what is safe to retry.
+      retry: false,
+    },
+    // Writes fail straight away when offline, so the user hears about it instead of waiting.
     mutations: { networkMode: 'always' },
   },
 });

@@ -22,7 +22,12 @@ const supabase = remote && createSupabase(remote);
 const api = remote?.apiUrl && supabase
   ? createApi({
       apiUrl: remote.apiUrl,
+      // getSession renews a token that has expired, so this is normally all it takes.
       getToken: async () => (await supabase.auth.getSession()).data.session?.access_token ?? null,
+      // For a token refused anyway, for example after a clock change.
+      refreshToken: async () => (await supabase.auth.refreshSession()).data.session?.access_token ?? null,
+      // Signing out locally fires the auth listener, which takes the user to sign-in.
+      onUnauthorized: () => void supabase.auth.signOut({ scope: 'local' }),
     })
   : null;
 // Opened only when something lives in the browser, so an API build never creates the database.
@@ -30,6 +35,7 @@ let db: ButlerDB | undefined;
 const local = () => (db ??= new ButlerDB());
 
 export const services: Services = {
+  dataLocation: api ? 'server' : 'browser',
   auth: supabase ? createRemoteAuth(supabase) : createLocalAuth(local()),
   weather: openMeteo,
   forUser(userId) {
@@ -43,3 +49,4 @@ export const services: Services = {
 };
 
 export type * from './contracts';
+export { isOffline, isSignedOut } from './remote/http';

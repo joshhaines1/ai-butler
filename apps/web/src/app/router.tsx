@@ -1,4 +1,5 @@
-import { createBrowserRouter, Link, Navigate, Outlet, useLocation } from 'react-router';
+import { createBrowserRouter, Link, Navigate, Outlet, useLocation, useRouteError } from 'react-router';
+import { isOffline, services } from '@/services';
 import { Empty, Loading, PageHeader, buttonClass } from '@/components/ui';
 import { AddPage } from '@/features/add/AddPage';
 import { AuthPage } from '@/features/auth/AuthPage';
@@ -46,11 +47,16 @@ function NotFound() {
 }
 
 function Crashed() {
+  const error = useRouteError();
+  const offline = isOffline(error);
+  const where = services.dataLocation === 'server' ? 'safe on our servers' : 'still saved in this browser';
   return (
     <main className="mx-auto max-w-md px-6 py-24 text-center">
-      <h1 className="display text-3xl">Something went wrong</h1>
-      <p className="mt-2 text-muted">Your closet is still saved in this browser.</p>
-      <button type="button" className={buttonClass('primary', 'mt-6')} onClick={() => window.location.reload()}>Reload</button>
+      <h1 className="display text-3xl">{offline ? 'Can’t reach the server' : 'Something went wrong'}</h1>
+      <p className="mt-2 text-muted">
+        {offline ? 'Check your connection, then try again. ' : ''}Your closet is {where}.
+      </p>
+      <button type="button" className={buttonClass('primary', 'mt-6')} onClick={() => window.location.reload()}>{offline ? 'Try again' : 'Reload'}</button>
     </main>
   );
 }
