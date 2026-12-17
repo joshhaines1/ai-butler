@@ -2,7 +2,7 @@
 
 A responsive web app that keeps a photographed closet and suggests outfits for the occasion, weather, date and time.
 
-This is the frontend. The database lives in the browser, and the AI agent and sign-in are stand-ins until a backend exists. See [docs/backend-contract.md](docs/backend-contract.md) for connecting one.
+The backend is being built (see the plan in [docs/backend-contract.md](docs/backend-contract.md)). Out of the box the app runs as a demo: the database lives in the browser and the AI agent and sign-in are stand-ins. With a backend configured, sign-in uses real accounts through Supabase. The closet still lives in the browser until the data services move to the API.
 
 ## Run it
 
@@ -15,6 +15,18 @@ npm run dev
 ```
 
 Open http://localhost:5173, create a demo profile, then choose **Try a sample closet** or add your own photos.
+
+## Run it with the backend
+
+Also needs Docker running and the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started).
+
+```sh
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env.local   # then paste PUBLISHABLE_KEY from `supabase status -o env`
+npm run dev:all                                # local Supabase, the API on :8787 and the app on :5173
+```
+
+`supabase start` applies the migrations in `supabase/migrations/`. Supabase Studio is at http://127.0.0.1:54323, and sign-up emails, if confirmations are turned on, land in Mailpit at http://127.0.0.1:54324.
 
 ## Use it on a phone
 
@@ -44,7 +56,7 @@ Automated tests can't cover these:
 | Part | Today | Where |
 |---|---|---|
 | Database and photos | IndexedDB, per browser | `apps/web/src/services/local/` |
-| Sign-in | Local profiles with no security. Passwords are never stored | `apps/web/src/services/local/auth.ts` |
+| Sign-in | Local profiles with no security, unless Supabase is configured. Then real accounts | `apps/web/src/services/local/auth.ts`, `remote/auth.ts` |
 | Butler | Scoring rules. Ignores the free-text note | `apps/web/src/services/mock/butler.ts` |
 | AI guesses (type, warmth and so on) | Not connected, and the UI says so | `apps/web/src/services/mock/tagger.ts` |
 | Color | Real. Measured from the photo's pixels | `packages/domain/src/color.ts` |
@@ -64,6 +76,8 @@ On upload, the app separates the garment from whatever dominates the photo's edg
 
 ```
 packages/domain/          schemas, vocabularies, rules (no UI, no storage), shared with the API
+apps/api/                 Hono API: verifies Supabase tokens, runs every query under the caller's RLS
+supabase/                 local Supabase project and SQL migrations (the database's source of truth)
 apps/web/src/services/    contracts and implementations; index.ts chooses which
 apps/web/src/app/         routing, session, data hooks
 apps/web/src/features/    one folder per screen
@@ -84,6 +98,7 @@ npm run lint
 npm test
 npx playwright install chromium webkit   # first time only
 npm run test:e2e
+npm run test:api                          # API against local Supabase; needs `supabase start`
 ```
 
 The browser tests also build the app with a scriptable fake vision model (`e2e/fake/`) to test slow, wrong and failing answers. It is never part of the normal build.

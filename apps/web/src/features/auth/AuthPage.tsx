@@ -5,6 +5,7 @@ import { Art, type Piece } from '@/components/Art';
 import { Brand } from '@/components/Brand';
 import { Button, Notice, TextField } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
+import { services } from '@/services';
 
 const COPY = {
   in: { title: 'Welcome back', action: 'Sign in', prompt: 'New here?', other: 'Create a profile', to: '/sign-up' },
@@ -65,13 +66,16 @@ export function AuthPage({ mode }: { mode: 'in' | 'up' }) {
             type="password"
             required
             autoComplete={mode === 'up' ? 'new-password' : 'current-password'}
+            minLength={mode === 'up' && !services.auth.isDemo ? 8 : undefined}
             value={password}
             onValue={setPassword}
           />
-          <Notice>
-            <strong>This is a demo sign-in and protects nothing.</strong> Passwords aren’t checked or saved, so don’t use a
-            real one. Your profile lives only in this browser.
-          </Notice>
+          {services.auth.isDemo && (
+            <Notice>
+              <strong>This is a demo sign-in and protects nothing.</strong> Passwords aren’t checked or saved, so don’t use
+              a real one. Your profile lives only in this browser.
+            </Notice>
+          )}
           {error && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
           <Button type="submit" variant="primary" disabled={busy} className="w-full">{copy.action}</Button>
           <p className="text-center text-sm">

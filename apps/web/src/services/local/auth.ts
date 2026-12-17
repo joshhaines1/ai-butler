@@ -7,6 +7,7 @@ const SESSION = 'butler.session';
 /** A stand-in. It separates profiles on one browser and protects nothing. */
 export function createLocalAuth(db: ButlerDB, storage: () => Storage = () => localStorage): AuthService {
   return {
+    isDemo: true,
     async current() {
       const id = storage().getItem(SESSION);
       return id ? ((await db.users.get(id)) ?? null) : null;

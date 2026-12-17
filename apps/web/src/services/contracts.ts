@@ -12,6 +12,8 @@ export interface User {
 }
 
 export interface AuthService {
+  /** True for the local stand-in, which separates profiles on one browser and protects nothing. */
+  readonly isDemo: boolean;
   current(): Promise<User | null>;
   signUp(input: { name: string; email: string; password: string }): Promise<User>;
   signIn(input: { email: string; password: string }): Promise<User>;
