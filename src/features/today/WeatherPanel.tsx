@@ -25,46 +25,71 @@ const MESSAGE = {
   error: 'I can’t reach the forecast. Try again, or enter the weather yourself.',
   'out-of-range': 'That time is outside the forecast. You can enter the weather yourself.',
 };
+/** Short enough to share a line with the buttons on a phone. The full message goes to screen readers. */
+const SHORT = {
+  'no-place': null,
+  loading: 'Checking…',
+  error: 'Forecast unavailable',
+  'out-of-range': 'Outside the forecast',
+};
 
 const link = 'inline-flex min-h-11 items-center gap-1.5 text-sm font-medium underline decoration-control underline-offset-4';
 
 export function WeatherPanel({ weather, status, place, units, manual, onPlace, onManual, onRetry }: Props) {
   const [open, setOpen] = useState<'place' | 'manual' | null>(null);
   const Icon = weather ? ICON[weather.condition] : Cloud;
+  const pending = status === 'ready' ? 'loading' : status;
 
   const detail = weather && [
     weather.source === 'manual' ? 'Entered by you' : `Feels like ${temperature(weather.feelsLikeC, units)}`,
     weather.precipitationChance !== null && `${weather.precipitationChance}% chance of rain or snow`,
   ].filter(Boolean).join(' · ');
 
-  return (
-    <section aria-label="Weather" className="bg-board px-4 pt-3 md:px-5 md:pt-4">
-      <div className="flex items-center gap-3.5" aria-live="polite">
-        <Icon aria-hidden size={30} className="shrink-0" />
-        {weather ? (
-          <div className="min-w-0">
-            <p className="text-[22px] leading-7 font-semibold tracking-[-0.015em] tabular-nums">
-              {temperature(weather.temperatureC, units)}, {CONDITION_LABEL[weather.condition].toLowerCase()}
-            </p>
-            <p className="text-[13px] text-muted">{detail}</p>
-          </div>
-        ) : (
-          <p className="text-[15px]">{MESSAGE[status === 'ready' ? 'loading' : status]}</p>
-        )}
-      </div>
+  const actions = (
+    <>
+      <button type="button" className={cx(link, 'min-w-11')} onClick={() => setOpen('place')}>
+        <MapPin aria-hidden size={15} className="shrink-0" />
+        <span className="truncate">{place?.name ?? 'Add location'}</span>
+      </button>
+      {manual ? (
+        <button type="button" className={cx(link, 'shrink-0')} onClick={() => onManual(null)}>Use the forecast</button>
+      ) : (
+        <button type="button" className={cx(link, 'shrink-0')} onClick={() => setOpen('manual')}>Enter weather</button>
+      )}
+      {status === 'error' && !manual && <button type="button" className={cx(link, 'min-w-11 shrink-0')} onClick={onRetry}>Retry</button>}
+    </>
+  );
 
-      <div className="flex items-center gap-x-4">
-        <button type="button" className={cx(link, 'min-w-11')} onClick={() => setOpen('place')}>
-          <MapPin aria-hidden size={15} className="shrink-0" />
-          <span className="truncate">{place?.name ?? 'Add location'}</span>
-        </button>
-        {manual ? (
-          <button type="button" className={cx(link, 'shrink-0')} onClick={() => onManual(null)}>Use the forecast</button>
-        ) : (
-          <button type="button" className={cx(link, 'shrink-0')} onClick={() => setOpen('manual')}>Enter weather</button>
-        )}
-        {status === 'error' && !manual && <button type="button" className={cx(link, 'min-w-11 shrink-0')} onClick={onRetry}>Retry</button>}
-      </div>
+  return (
+    <section aria-label="Weather" className={cx('bg-board px-4 md:px-5', weather ? 'pt-3 md:pt-4' : 'py-0.5 md:py-1')}>
+      {weather ? (
+        <>
+          <div className="flex items-center gap-3" aria-live="polite">
+            <Icon aria-hidden size={26} strokeWidth={1.75} className="shrink-0" />
+            <div className="min-w-0">
+              <p className="text-[19px] leading-6 font-semibold tracking-[-0.01em] tabular-nums">
+                {temperature(weather.temperatureC, units)}, {CONDITION_LABEL[weather.condition].toLowerCase()}
+              </p>
+              <p className="text-[13px] text-muted">{detail}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-x-4">{actions}</div>
+        </>
+      ) : (
+        // One row: the buttons say what to do, so the full sentence is only for screen readers.
+        <div className="flex flex-wrap items-center gap-x-4">
+          <p aria-live="polite" className={cx('min-w-0 items-center gap-2 text-sm text-muted', SHORT[pending] ? 'flex min-h-11' : 'sr-only')}>
+            <span className="sr-only">{MESSAGE[pending]}</span>
+            {SHORT[pending] && (
+              <>
+                <Cloud aria-hidden size={18} strokeWidth={1.75} className="shrink-0 text-ink" />
+                <span aria-hidden>{SHORT[pending]}</span>
+              </>
+            )}
+          </p>
+          {actions}
+        </div>
+      )}
 
       <Sheet
         open={open === 'place'}
