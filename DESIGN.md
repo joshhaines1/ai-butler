@@ -30,7 +30,7 @@ rounded:
 
 # AI Butler design system
 
-The live tokens are in `src/styles/theme.css` (including Dark) and shared components in `src/components/ui.tsx`.
+The live tokens are in `apps/web/src/styles/theme.css` (including Dark) and shared components in `apps/web/src/components/ui.tsx`.
 
 ## Overview
 

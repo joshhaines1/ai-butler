@@ -43,12 +43,12 @@ Automated tests can't cover these:
 
 | Part | Today | Where |
 |---|---|---|
-| Database and photos | IndexedDB, per browser | `src/services/local/` |
-| Sign-in | Local profiles with no security. Passwords are never stored | `src/services/local/auth.ts` |
-| Butler | Scoring rules. Ignores the free-text note | `src/services/mock/butler.ts` |
-| AI guesses (type, warmth and so on) | Not connected, and the UI says so | `src/services/mock/tagger.ts` |
-| Color | Real. Measured from the photo's pixels | `src/domain/color.ts` |
-| Weather | Real, from Open-Meteo | `src/services/weather/openMeteo.ts` |
+| Database and photos | IndexedDB, per browser | `apps/web/src/services/local/` |
+| Sign-in | Local profiles with no security. Passwords are never stored | `apps/web/src/services/local/auth.ts` |
+| Butler | Scoring rules. Ignores the free-text note | `apps/web/src/services/mock/butler.ts` |
+| AI guesses (type, warmth and so on) | Not connected, and the UI says so | `apps/web/src/services/mock/tagger.ts` |
+| Color | Real. Measured from the photo's pixels | `packages/domain/src/color.ts` |
+| Weather | Real, from Open-Meteo | `apps/web/src/services/weather/openMeteo.ts` |
 
 ## How color is measured
 
@@ -63,16 +63,18 @@ On upload, the app separates the garment from whatever dominates the photo's edg
 ## Layout
 
 ```
-src/domain/       schemas, vocabularies, rules (no UI, no storage)
-src/services/     contracts and implementations; index.ts chooses which
-src/app/          routing, session, data hooks
-src/features/     one folder per screen
-src/components/   shared UI
-src/styles/       design tokens and motion (rules in DESIGN.md)
-e2e/              browser tests
+packages/domain/          schemas, vocabularies, rules (no UI, no storage), shared with the API
+apps/web/src/services/    contracts and implementations; index.ts chooses which
+apps/web/src/app/         routing, session, data hooks
+apps/web/src/features/    one folder per screen
+apps/web/src/components/  shared UI
+apps/web/src/styles/      design tokens and motion (rules in DESIGN.md)
+apps/web/e2e/             browser tests
 ```
 
-ESLint stops UI code from importing storage or mocks directly.
+This is an npm workspaces monorepo. Run every command from the root. The app imports the domain as `@butler/domain/<module>`.
+
+ESLint stops UI code from importing storage or mocks directly, and stops the domain package from importing app or browser code.
 
 ## Check it
 

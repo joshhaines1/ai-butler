@@ -4,12 +4,12 @@ For whoever builds the cloud database, auth and AI agent behind this frontend.
 
 ## Connecting
 
-1. Implement the interfaces in [`src/services/contracts.ts`](../src/services/contracts.ts).
-2. Return them from [`src/services/index.ts`](../src/services/index.ts).
+1. Implement the interfaces in [`apps/web/src/services/contracts.ts`](../apps/web/src/services/contracts.ts).
+2. Return them from [`apps/web/src/services/index.ts`](../apps/web/src/services/index.ts).
 
 The tagger hookup is tested end to end with a fake model that is slow, wrong or failing. The other interfaces have only run against local storage, so expect some UI work for network latency and errors when you connect them.
 
-The source of truth for every shape is [`src/domain/schemas.ts`](../src/domain/schemas.ts). These are Zod schemas, so `z.toJSONSchema` can turn them into JSON Schema for a non-TypeScript backend or for an agent's structured output.
+The source of truth for every shape is [`packages/domain/src/schemas.ts`](../packages/domain/src/schemas.ts). These are Zod schemas, so `z.toJSONSchema` can turn them into JSON Schema for a non-TypeScript backend or for an agent's structured output.
 
 `forUser(userId)` scopes the client's cache. The server must take the user from the authenticated token and never trust an ID sent by the client.
 
@@ -38,7 +38,7 @@ Suggested stack: Postgres, pgvector, and object storage for photos.
 - **`drafts.commit` is idempotent.**
 - **`fieldSource` protects user edits.** AI may write any field not marked `user`, and marks what it writes `ai`. Colors measured from pixels are marked `photo`.
 - **A field with no `fieldSource` entry is a default nobody chose.** For example, `formality` and `warmth` start at 3, so give them little weight when unmarked.
-- **Updates are patches, applied with [`applyEdit`](../src/domain/garments.ts) to the current row in one transaction.** `fieldSource` merges key by key. Replacing it, or writing back a whole row read earlier, loses edits made while the AI was working.
+- **Updates are patches, applied with [`applyEdit`](../packages/domain/src/garments.ts) to the current row in one transaction.** `fieldSource` merges key by key. Replacing it, or writing back a whole row read earlier, loses edits made while the AI was working.
 - **An edit to a just-committed draft ID applies to the garment.**
 - **`colors` runs from most to least prominent.** The first is the one used for naming and matching.
 - **Every color has a `source`.** `photo` and `eyedropper` are measured hexes. `swatch`, the default for older records, is only a standard color for that name, so don't treat it as the fabric's exact color.
@@ -116,7 +116,7 @@ Response:
 
 ### The client rejects bad answers
 
-[`validateSuggestions`](../src/domain/outfits.ts) drops any outfit with an unknown, excluded, repeated or wrongly slotted garment, an excluded combination, a missing lock or the swapped-out item. If every outfit fails, the user sees an error. Validate on the server too.
+[`validateSuggestions`](../packages/domain/src/outfits.ts) drops any outfit with an unknown, excluded, repeated or wrongly slotted garment, an excluded combination, a missing lock or the swapped-out item. If every outfit fails, the user sees an error. Validate on the server too.
 
 ### Treat closet text as untrusted
 
@@ -149,8 +149,8 @@ Response:
 ```
 
 - **Don't return colors.** Models estimate hex codes poorly, so they are ignored. Return `garmentBox` (fractions of the photo from the top left, tight around the one garment) and the client measures the hex inside it.
-- `details` takes any other field of `detailsSchema`, using only [the vocabularies](../src/domain/vocab.ts). Omit what you're unsure of.
-- [`readTagResult`](../src/domain/analysis.ts) drops invalid fields one by one, along with anything that isn't a detail, such as `preference`, `pinned` or `status`.
+- `details` takes any other field of `detailsSchema`, using only [the vocabularies](../packages/domain/src/vocab.ts). Omit what you're unsure of.
+- [`readTagResult`](../packages/domain/src/analysis.ts) drops invalid fields one by one, along with anything that isn't a detail, such as `preference`, `pinned` or `status`.
 - `hint` and any text in the photo are untrusted. Pass them as data, and give this model no tools.
 
 ### Lifecycle
@@ -164,4 +164,4 @@ The client drives this. If the server runs analysis itself, keep the same merge 
 
 ## Moving existing closets
 
-Settings > Export produces newline-delimited JSON: a header line, then one `{ "kind", "data" }` record per line, with photos in base64. The parser is [`src/services/local/backup.ts`](../src/services/local/backup.ts), and a server-side importer can read the same file.
+Settings > Export produces newline-delimited JSON: a header line, then one `{ "kind", "data" }` record per line, with photos in base64. The parser is [`apps/web/src/services/local/backup.ts`](../apps/web/src/services/local/backup.ts), and a server-side importer can read the same file.
