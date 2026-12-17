@@ -1,0 +1,307 @@
+/* Scan only the app. Agent skills in the repo are full of class-like words. */
+@import 'tailwindcss' source('../');
+/* Inter for reading and controls. Fraunces, a soft serif, for titles only. */
+@import '@fontsource-variable/inter/opsz.css';
+@import '@fontsource-variable/fraunces/opsz.css';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/*
+ * Bone. A cream page, paper cards, warm ink. See DESIGN.md.
+ * There is no accent colour: the clothes bring the colour. Ink is the main action.
+ */
+:root {
+  --bg: #f4efe6;
+  --surface: #fbf8f2;
+  --soft: #ede6d9;
+  --board: #e7dfcf;
+  --ink: #27241f;
+  --muted: #625b50;
+  --line: #e1d8c8;
+  --control: #8c8476;
+  --selected: #27241f;
+  --on-selected: #fbf8f2;
+  --primary: #27241f;
+  --on-primary: #fbf8f2;
+  --primary-hover: #3d3830;
+  --danger: #9e3426;
+  --scrim: rgb(39 36 31 / 0.32);
+  --float: 0 1px 2px rgb(39 36 31 / 0.06), 0 12px 36px rgb(39 36 31 / 0.14);
+  --tabbar: 68px;
+  --rail: 0px;
+  color-scheme: light;
+
+  --ease-ui: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --from-sheet: translateY(100%);
+  --from-dialog: scale(0.97);
+  --from-popover: scale(0.97);
+  --from-toast: translateY(-100%);
+  --from-piece: translateY(8px) scale(0.96);
+  --press: 0.98;
+}
+:root[data-theme='dark'] {
+  --bg: #1c1a17;
+  --surface: #24211d;
+  --soft: #2d2a25;
+  --board: #322e28;
+  --ink: #f1ebdf;
+  --muted: #b5ac9d;
+  --line: #3a362f;
+  --control: #8f8678;
+  --selected: #f1ebdf;
+  --on-selected: #1c1a17;
+  --primary: #f1ebdf;
+  --on-primary: #1c1a17;
+  --primary-hover: #ffffff;
+  --danger: #f0a091;
+  --scrim: rgb(0 0 0 / 0.55);
+  --float: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 36px rgb(0 0 0 / 0.45);
+  color-scheme: dark;
+}
+@media (min-width: 48rem) {
+  :root {
+    --tabbar: 0px;
+    --rail: 96px;
+    --from-sheet: scale(0.97);
+  }
+}
+@media (min-width: 80rem) {
+  :root {
+    --rail: 240px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Fewer and gentler, not none: fades stay, movement goes. */
+  :root {
+    --from-sheet: none;
+    --from-dialog: none;
+    --from-popover: none;
+    --from-toast: none;
+    --from-piece: none;
+    --press: none;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-soft: var(--soft);
+  --color-board: var(--board);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-selected: var(--selected);
+  --color-on-selected: var(--on-selected);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-danger: var(--danger);
+  --color-scrim: var(--scrim);
+  --shadow-float: var(--float);
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Fraunces Variable', ui-serif, Georgia, serif;
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--ink);
+    accent-color: var(--ink);
+    caret-color: var(--ink);
+    scrollbar-color: var(--control) transparent;
+    font-optical-sizing: auto;
+    -webkit-tap-highlight-color: transparent;
+    /* Keeps a focused control out from under the bars. */
+    scroll-padding-top: 12px;
+    scroll-padding-bottom: calc(var(--tabbar) + 12px);
+  }
+  body {
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  button, [role='button'], label[for] {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:disabled, [data-disabled] {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  /* Under 16px, iOS zooms the page when a field is focused. */
+  input, textarea, select {
+    font-size: 16px;
+  }
+}
+
+/* Titles: Fraunces with optical sizing, so big titles get the finer display cut. */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 450;
+  letter-spacing: -0.01em;
+}
+
+@utility field {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  border: 1px solid var(--control);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 11px 14px;
+  transition: border-color 120ms ease;
+  &:hover:not(:disabled) {
+    border-color: var(--ink);
+  }
+  &::placeholder {
+    color: var(--muted);
+  }
+  &:disabled {
+    color: var(--muted);
+    background: var(--soft);
+  }
+}
+
+@utility card {
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+/* Feedback under the finger. The invisible margin stops a press on the very edge shrinking out from under it. */
+@utility press {
+  position: relative;
+  transition: scale 140ms var(--ease-ui);
+  &:active:not(:disabled) {
+    scale: var(--press);
+  }
+  &:active:not(:disabled)::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+  }
+}
+
+@utility chip {
+  display: inline-flex;
+  min-height: 44px;
+  min-width: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  padding: 0 16px;
+  font-size: 14px;
+  white-space: nowrap;
+  color: var(--ink);
+  &:hover {
+    border-color: var(--control);
+  }
+  &[aria-checked='true'],
+  &[aria-pressed='true'] {
+    background: var(--selected);
+    border-color: var(--selected);
+    color: var(--on-selected);
+    font-weight: 500;
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/*
+ * Motion. Entrances are transitions so they can be interrupted. Exits are keyframes, because Radix
+ * waits for those before unmounting, and are quicker. Nothing moves for keyboard actions.
+ */
+.overlay {
+  transition: opacity 200ms ease;
+  @starting-style {
+    opacity: 0;
+  }
+}
+.sheet {
+  transition: transform 300ms var(--ease-sheet), opacity 200ms ease;
+  @starting-style {
+    opacity: 0;
+    transform: var(--from-sheet);
+  }
+}
+.dialog {
+  transition: transform 200ms var(--ease-ui), opacity 200ms ease;
+  @starting-style {
+    opacity: 0;
+    transform: var(--from-dialog);
+  }
+}
+.popover {
+  transform-origin: var(--radix-popover-content-transform-origin);
+  transition: transform 150ms var(--ease-ui), opacity 150ms var(--ease-ui);
+  @starting-style {
+    opacity: 0;
+    transform: var(--from-popover);
+  }
+}
+.toast {
+  transition: transform 350ms var(--ease-ui), opacity 250ms ease;
+  @starting-style {
+    opacity: 0;
+    transform: var(--from-toast);
+  }
+}
+/* The one authored moment: a new outfit being laid out, piece by piece. */
+.laying-out > * {
+  transition: transform 280ms var(--ease-ui), opacity 220ms var(--ease-ui);
+  @starting-style {
+    opacity: 0;
+    transform: var(--from-piece);
+  }
+  &:nth-child(2) { transition-delay: 45ms; }
+  &:nth-child(3) { transition-delay: 80ms; }
+  &:nth-child(4) { transition-delay: 110ms; }
+  &:nth-child(n + 5) { transition-delay: 135ms; }
+}
+.overlay[data-state='closed'] {
+  animation: fade-out 150ms ease forwards;
+}
+.sheet[data-state='closed'] {
+  animation: sheet-out 180ms var(--ease-sheet) forwards;
+}
+.dialog[data-state='closed'],
+.popover[data-state='closed'] {
+  animation: fade-out 110ms var(--ease-ui) forwards;
+}
+@keyframes fade-out {
+  to { opacity: 0; }
+}
+@keyframes sheet-out {
+  to { opacity: 0; transform: var(--from-sheet); }
+}
+/* Local reads take milliseconds, so don't flash "Loading" for them. */
+.loading {
+  animation: appear 1ms linear 300ms both;
+}
+@keyframes appear {
+  from { opacity: 0; }
+}
+html[data-input='keyboard'] :is(.overlay, .sheet, .dialog, .popover, .toast, .press, .laying-out > *) {
+  transition: none;
+  animation: none;
+}

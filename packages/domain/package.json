@@ -1,0 +1,17 @@
+{
+  "name": "@butler/domain",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Schemas and rules shared by the web app and the API. Pure TypeScript, imported as source.",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}
