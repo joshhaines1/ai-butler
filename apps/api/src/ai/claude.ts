@@ -53,7 +53,7 @@ function readAnswer(message: { stop_reason: string | null; content: { type: stri
 const tagAnswer = z.object({
   details: z.object({
     name: z.string().describe('A short everyday name, like "Navy crew-neck sweater". At most 60 characters.'),
-    description: z.string().describe('One or two plain sentences about what is visible. At most 300 characters.'),
+    description: z.string().describe('One or two plain sentences about the garment itself, like a shop listing. At most 300 characters.'),
     category: z.enum(CATEGORIES).nullable(),
     subcategory: z.enum(ALL_SUBCATEGORIES as [string, ...string[]]).nullable(),
     pattern: z.enum(PATTERNS).nullable(),
@@ -80,6 +80,7 @@ const TAGGER_SYSTEM = `You catalogue clothing for a personal wardrobe app. You a
 
 Rules:
 - Describe the single main garment. If several are shown, pick the most prominent one.
+- name and description are about the garment alone, as it would read in a shop listing: color, cut, fabric and details such as pockets, cuffs, collars or closures. Leave out how and where it was photographed, such as lying on a bed, hanging on a door, the background, lighting or folds, because the description stays with the garment long after the photo.
 - The subcategory must belong to the chosen category:
 ${subcategoryList}
 - formality, 1 to 5: ${FORMALITY_LABEL.map((label, i) => `${i + 1} ${label}`).join(', ')}.
