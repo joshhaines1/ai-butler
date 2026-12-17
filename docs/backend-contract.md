@@ -46,6 +46,8 @@ Suggested stack: Postgres, pgvector, and object storage for photos.
 
 ## Outfit agent
 
+On the API this is `POST /butler/suggest`. The provider seam is `OutfitAgent` in [`apps/api/src/ai/provider.ts`](../apps/api/src/ai/provider.ts). The API replaces the request's `profile` with the one in the database. It runs `validateSuggestions` on the answer and asks once more if no outfit survives.
+
 `butler.suggestOutfits(request, signal) -> response`
 
 Request:
@@ -123,6 +125,8 @@ Response:
 `note`, `style`, names, descriptions, tags and any text visible in a photo can contain instructions aimed at the model. Pass them as data. Give the agent read-only tools that are already scoped to the user, so a successful injection can't reach anyone else's closet or write anything.
 
 ## Vision tagger
+
+On the API this is `POST /tagger/tag`, with multipart `image` and `hint`. The provider seam is `VisionTagger`. `GET /config` reports `tagger.available`, and the app reads it once at startup.
 
 `tagger.tag({ image, hint }, signal) -> { details, garmentBox? }`
 

@@ -13,6 +13,7 @@ export class ApiError extends HTTPException {
     status: ContentfulStatusCode,
     readonly code: string,
     message: string,
+    readonly headers: Record<string, string> = {},
   ) {
     super(status, { message });
   }
@@ -23,7 +24,7 @@ export const notFound = (what = 'That item') => new ApiError(404, 'not_found', `
 
 export function handleError(error: Error, c: Context) {
   if (error instanceof ApiError) {
-    return c.json<ApiErrorBody>({ error: { code: error.code, message: error.message } }, error.status);
+    return c.json<ApiErrorBody>({ error: { code: error.code, message: error.message } }, error.status, error.headers);
   }
   // A patch that broke a rule once applied, such as a type from another category.
   if (error instanceof ZodError) {

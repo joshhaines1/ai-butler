@@ -3,7 +3,7 @@
  *
  * - Nothing configured: the local demo. Everything lives in this browser.
  * - VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY: real accounts, closet still in the browser.
- * - Those plus VITE_API_URL: real accounts, closet and photos on the API.
+ * - Those plus VITE_API_URL: real accounts, with the closet, photos, outfit agent and tagger on the API.
  */
 import type { Services } from './contracts';
 import { createLocalAuth } from './local/auth';
@@ -11,6 +11,7 @@ import { ButlerDB } from './local/db';
 import { createRepository } from './local/repository';
 import { createDemoButler } from './mock/butler';
 import { noopTagger } from './mock/tagger';
+import { createRemoteButler, createRemoteTagger, loadServerConfig } from './remote/ai';
 import { createRemoteAuth } from './remote/auth';
 import { createApi } from './remote/http';
 import { createRemoteRepository } from './remote/repository';
@@ -30,6 +31,8 @@ const api = remote?.apiUrl && supabase
       onUnauthorized: () => void supabase.auth.signOut({ scope: 'local' }),
     })
   : null;
+// Which AI the server offers decides what the UI shows, so the app waits for it to start.
+const config = api ? await loadServerConfig(api) : null;
 // Opened only when something lives in the browser, so an API build never creates the database.
 let db: ButlerDB | undefined;
 const local = () => (db ??= new ButlerDB());
@@ -39,7 +42,10 @@ export const services: Services = {
   auth: supabase ? createRemoteAuth(supabase) : createLocalAuth(local()),
   weather: openMeteo,
   forUser(userId) {
-    const repository = api ? createRemoteRepository(api) : createRepository(local(), userId);
+    if (api && config) {
+      return { ...createRemoteRepository(api), butler: createRemoteButler(api, config), tagger: createRemoteTagger(api, config) };
+    }
+    const repository = createRepository(local(), userId);
     return {
       ...repository,
       butler: createDemoButler(repository.closet.list, repository.wears.list),
@@ -49,4 +55,4 @@ export const services: Services = {
 };
 
 export type * from './contracts';
-export { isOffline, isSignedOut } from './remote/http';
+export { isOffline, isSignedOut, rateLimitedFor } from './remote/http';

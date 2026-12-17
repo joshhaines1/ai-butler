@@ -1,12 +1,18 @@
 import { serve } from '@hono/node-server';
+import { createAiProviders } from './ai/providers';
 import { createApp } from './app';
 import { supabaseKeys } from './auth';
 import { createDatabase } from './db/client';
 import { readEnv } from './env';
+import { DEFAULT_LIMITS } from './rateLimit';
 
 const env = readEnv();
 const { db, close } = createDatabase(env.DATABASE_URL);
-const app = createApp({ db, keys: supabaseKeys(env.SUPABASE_URL), supabaseUrl: env.SUPABASE_URL, supabasePublishableKey: env.SUPABASE_PUBLISHABLE_KEY, webOrigins: env.WEB_ORIGINS });
+const limits = {
+  suggest: env.BUTLER_RATE_SUGGEST ?? DEFAULT_LIMITS.suggest,
+  tag: env.BUTLER_RATE_TAG ?? DEFAULT_LIMITS.tag,
+};
+const app = createApp({ db, ai: createAiProviders(env), limits, keys: supabaseKeys(env.SUPABASE_URL), supabaseUrl: env.SUPABASE_URL, supabasePublishableKey: env.SUPABASE_PUBLISHABLE_KEY, webOrigins: env.WEB_ORIGINS });
 
 const server = serve({ fetch: app.fetch, port: env.PORT }, ({ port }) => {
   console.log(`API listening on http://localhost:${port}`);

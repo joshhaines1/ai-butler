@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { validateSuggestions } from '@butler/domain/outfits';
 import { combinationKey, isEligible } from '@butler/domain/garments';
 import { PREFERENCE_LEVELS, preferenceOf } from '@butler/domain/preference';
-import type { Garment } from '@butler/domain/schemas';
 import { CATEGORIES, OCCASIONS, STATUSES, SUBCATEGORIES } from '@butler/domain/vocab';
-import { suggest } from '@/services/mock/butler';
+import { suggest as suggestWith } from '@butler/domain/butler';
+import type { Garment, SuggestRequest, WearEvent } from '@butler/domain/schemas';
+import { newId } from '@/lib/id';
 import { garment, request, weather } from './fixtures';
+
+const suggest = (g: Garment[], e: WearEvent[], r: SuggestRequest) => suggestWith(g, e, r, newId);
 
 const item = (category: Garment['category'], subcategory: string, patch: Partial<Garment> = {}) => {
   const [formality, warmth] = (SUBCATEGORIES[category] as Record<string, readonly [number, number]>)[subcategory]!;

@@ -42,6 +42,10 @@ export default defineConfig({
         SUPABASE_URL: stack.API_URL!,
         SUPABASE_PUBLISHABLE_KEY: publishableKey,
         WEB_ORIGINS: `http://localhost:${WEB_PORT}`,
+        // A scripted stand-in vision model, so guessing runs through the API end to end.
+        BUTLER_TAGGER: 'fake',
+        BUTLER_ALLOW_FAKE_AI: 'true',
+        BUTLER_FAKE_TAGGER_DELAY_MS: '2500',
       },
     },
     {

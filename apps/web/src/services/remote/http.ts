@@ -21,6 +21,15 @@ export const SIGNED_OUT = 'Your session has ended. Sign in again.';
 /** True for the error thrown once the session is over. The sign-out it triggers handles it. */
 export const isSignedOut = (error: unknown) => error instanceof Error && error.message === SIGNED_OUT;
 
+/** A refusal from the API, carrying its code. Still a plain Error, so the UI shows the message. */
+export type ApiFailure = Error & { code?: string; status?: number; retryAfter?: number };
+
+/** Seconds until a rate-limited request may be sent again, or null if it wasn't rate limited. */
+export const rateLimitedFor = (error: unknown): number | null => {
+  const failure = error as ApiFailure;
+  return failure instanceof Error && failure.code === 'rate_limited' ? (failure.retryAfter ?? 60) : null;
+};
+
 /** True for the error thrown when the server couldn't be reached at all. */
 export const isOffline = (error: unknown) => error instanceof Error && error.message === OFFLINE;
 
@@ -29,7 +38,7 @@ export const isOffline = (error: unknown) => error instanceof Error && error.mes
  * garment, draft, wear, look or note is not retried, because a request that reached the server
  * before the connection dropped would be saved twice.
  */
-const IDEMPOTENT_POSTS = [/\/commit$/, /\/remove$/, /\/remove-samples$/, /\/laundry$/, /\/finish-analysis$/];
+const IDEMPOTENT_POSTS = [/\/butler\/suggest$/, /\/commit$/, /\/remove$/, /\/remove-samples$/, /\/laundry$/, /\/finish-analysis$/];
 function isRetryable(method: string, url: string) {
   if (method === 'GET' || method === 'PATCH' || method === 'DELETE') return true;
   const path = new URL(url).pathname;
@@ -106,7 +115,9 @@ export function createApi(options: ApiOptions) {
 
       if (TRANSIENT.has(response.status) && tries < retries.length) {
         const after = Number(response.headers.get('Retry-After'));
-        await wait(after > 0 ? Math.min(after * 1000, 10_000) : retries[tries]!, init.signal);
+        // Told to come back much later, as with a rate limit: waiting here would only be refused again.
+        if (after > 10) return response;
+        await wait(after > 0 ? after * 1000 : retries[tries]!, init.signal);
         continue;
       }
       return response;
@@ -128,11 +139,16 @@ export async function ok<T extends Response>(response: T): Promise<T> {
   let message = TRANSIENT.has(response.status)
     ? 'The server is busy right now. Please try again in a moment.'
     : 'Something went wrong on our side. Please try again.';
+  let code: string | undefined;
   try {
-    const body = (await response.json()) as { error?: { message?: unknown } };
+    const body = (await response.json()) as { error?: { message?: unknown; code?: unknown } };
     if (typeof body.error?.message === 'string') message = body.error.message;
+    if (typeof body.error?.code === 'string') code = body.error.code;
   } catch {
     // Not our error format, for example a proxy's error page.
   }
-  throw new Error(message);
+  const after = Number(response.headers.get('Retry-After'));
+  const failure: ApiFailure = Object.assign(new Error(message), { code, status: response.status });
+  if (after > 0) failure.retryAfter = after;
+  throw failure;
 }

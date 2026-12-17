@@ -12,7 +12,7 @@ The backend is being built (see [docs/backend-contract.md](docs/backend-contract
 
 In the full-backend mode, reads and safe-to-repeat writes are retried through brief outages, reads wait while the device is offline, and a banner says changes won't save until it reconnects. An ended session returns to sign-in with a message.
 
-The outfit agent and the vision tagger are still stand-ins in every mode. Export and import aren't available in the full-backend mode yet.
+Outfit suggestions come from scoring rules in every mode: in the browser for the demo, on the API in the full-backend mode. No AI model is connected yet. The API has a slot for one (see [Connecting a model](#connecting-a-model)). Export and import aren't available in the full-backend mode yet.
 
 ## Run it
 
@@ -68,10 +68,28 @@ Automated tests can't cover these:
 |---|---|---|
 | Database and photos | IndexedDB, per browser | `apps/web/src/services/local/` |
 | Sign-in | Local profiles with no security, unless Supabase is configured. Then real accounts | `apps/web/src/services/local/auth.ts`, `remote/auth.ts` |
-| Butler | Scoring rules. Ignores the free-text note | `apps/web/src/services/mock/butler.ts` |
-| AI guesses (type, warmth and so on) | Not connected, and the UI says so | `apps/web/src/services/mock/tagger.ts` |
+| Butler | Scoring rules. Ignores the free-text note | `packages/domain/src/butler.ts`, run by `apps/web/src/services/mock/butler.ts` or `apps/api/src/ai/rules.ts` |
+| AI guesses (type, warmth and so on) | Not connected, and the UI says so | `apps/api/src/ai/providers.ts` (`BUTLER_TAGGER=none`) |
 | Color | Real. Measured from the photo's pixels | `packages/domain/src/color.ts` |
 | Weather | Real, from Open-Meteo | `apps/web/src/services/weather/openMeteo.ts` |
+
+## Connecting a model
+
+Models plug in on the API only, so their keys never reach the browser. [apps/api/src/ai/provider.ts](apps/api/src/ai/provider.ts) defines the two seams:
+
+- `OutfitAgent.suggest(request, tools, signal)`. `tools` are read-only and already limited to the signed-in user.
+- `VisionTagger.tag({ image, hint }, signal)`.
+
+Add a file in `apps/api/src/ai/` that implements one, and name it in [providers.ts](apps/api/src/ai/providers.ts) so `BUTLER_AGENT` or `BUTLER_TAGGER` can select it. The API already does the rest:
+
+- It checks every answer: `validateSuggestions` for outfits, with one more try, and `readTagResult` for tags.
+- It sets time limits.
+- It gives plain error messages.
+- It tells the app what's switched on through `GET /config`.
+
+Both AI routes are rate limited per user, by default to 10 suggestions a minute and 200 a day, and 40 tagged photos a minute and 1,000 a day. A refused request never reaches the model. The counters are in Postgres, so the limits hold across every API instance. Change them with `BUTLER_RATE_SUGGEST` and `BUTLER_RATE_TAG`, written like `10/minute,200/day`. If a big upload hits the per-minute limit, its photos wait and continue. If a daily limit is reached, they're marked for manual tagging.
+
+`BUTLER_TAGGER=fake` is a scripted stand-in for browser tests. It only starts with `BUTLER_ALLOW_FAKE_AI=true`.
 
 ## How color is measured
 

@@ -6,6 +6,8 @@ import type { JWTVerifyGetKey } from 'jose';
 import { requireUser, type AuthVariables } from './auth';
 import { withUser, type Database } from './db/client';
 import { handleError, notFound } from './errors';
+import type { AiProviders } from './ai/provider';
+import { DEFAULT_LIMITS, type RateLimits } from './rateLimit';
 import { photoStoreFor, userRoutes, type RouteDeps } from './routes';
 
 export interface AppDeps {
@@ -15,11 +17,13 @@ export interface AppDeps {
   supabaseUrl: string;
   supabasePublishableKey: string;
   webOrigins: string[];
+  ai: AiProviders;
+  limits?: RateLimits;
   /** Tests can swap photo storage. */
   photos?: RouteDeps['photos'];
 }
 
-export function createApp({ db, keys, supabaseUrl, supabasePublishableKey, webOrigins, photos }: AppDeps) {
+export function createApp({ db, keys, supabaseUrl, supabasePublishableKey, webOrigins, ai, limits = DEFAULT_LIMITS, photos }: AppDeps) {
   const issuer = new URL('/auth/v1', supabaseUrl).toString();
 
   const authed = new Hono<{ Variables: AuthVariables }>()
@@ -33,7 +37,7 @@ export function createApp({ db, keys, supabaseUrl, supabasePublishableKey, webOr
       });
       return c.json({ userId });
     })
-    .route('/', userRoutes({ db, photos: photos ?? photoStoreFor(supabaseUrl, supabasePublishableKey) }));
+    .route('/', userRoutes({ db, ai, limits, photos: photos ?? photoStoreFor(supabaseUrl, supabasePublishableKey) }));
 
   return new Hono()
     .use(secureHeaders())
@@ -42,6 +46,8 @@ export function createApp({ db, keys, supabaseUrl, supabasePublishableKey, webOr
       await db.execute(sql`select 1`);
       return c.json({ ok: true });
     })
+    // What the client should offer. Public: it describes the server, not the user.
+    .get('/config', (c) => c.json({ butler: { kind: ai.agent.kind }, tagger: { available: ai.tagger !== null } }))
     .route('/', authed)
     .notFound((c) => handleError(notFound('That endpoint'), c))
     .onError(handleError);

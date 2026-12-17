@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { OFFLINE, SIGNED_OUT, createApi, ok } from '@/services/remote/http';
+import { OFFLINE, SIGNED_OUT, createApi, ok, rateLimitedFor } from '@/services/remote/http';
 
-type Step = number | 'offline';
+type Step = number | 'offline' | { status: number; retryAfter: number };
 const BASE = 'http://api.test';
 
 /** A fetch that answers each call with the next scripted status, recording what it was sent. */
@@ -9,9 +9,11 @@ function scripted(...steps: Step[]) {
   const calls: { url: string; method: string; auth: string | null; keepalive?: boolean }[] = [];
   const fetch = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
     calls.push({ url: input.toString(), method: init.method ?? 'GET', auth: new Headers(init.headers).get('Authorization'), keepalive: init.keepalive });
-    const step = steps.shift() ?? 200;
-    if (step === 'offline') throw new TypeError('Failed to fetch');
-    return new Response(step === 204 ? null : JSON.stringify(step < 400 ? [] : { error: { code: 'x', message: `status ${step}` } }), { status: step });
+    const next = steps.shift() ?? 200;
+    if (next === 'offline') throw new TypeError('Failed to fetch');
+    const [step, headers] = typeof next === 'number' ? [next, {}] : [next.status, { 'Retry-After': String(next.retryAfter) }];
+    const code = step === 429 ? 'rate_limited' : 'x';
+    return new Response(step === 204 ? null : JSON.stringify(step < 400 ? [] : { error: { code, message: `status ${step}` } }), { status: step, headers });
   });
   return { fetch: fetch as unknown as typeof globalThis.fetch, calls };
 }
@@ -61,6 +63,27 @@ describe('retries', () => {
     const pending = api(fetch, { retryDelays: [5000] }).send('garments', { method: 'GET', signal: controller.signal });
     controller.abort();
     await expect(pending).rejects.toThrow();
+  });
+});
+
+describe('rate limits', () => {
+  it('does not wait out a long rate limit, and says how long it is', async () => {
+    const { fetch, calls } = scripted({ status: 429, retryAfter: 600 });
+    const response = await api(fetch).rpc.butler.suggest.$post({ json: {} as never });
+    expect(calls).toHaveLength(1);
+    const error = await ok(response).catch((e: unknown) => e);
+    expect(rateLimitedFor(error)).toBe(600);
+    expect((error as Error).name).toBe('Error');
+  });
+
+  it('waits out a short one', async () => {
+    const { fetch, calls } = scripted({ status: 429, retryAfter: 0.01 }, 200);
+    expect((await api(fetch).rpc.garments.$get()).status).toBe(200);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('tells other errors apart from rate limits', async () => {
+    expect(rateLimitedFor(await ok(new Response('{}', { status: 500 })).catch((e: unknown) => e))).toBeNull();
   });
 });
 

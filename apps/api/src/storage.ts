@@ -26,15 +26,17 @@ const isJpeg = async (blob: Blob) => {
   return head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
 };
 
-/** Rejects anything that isn't a JPEG within the size limits, before it's stored. */
+/** Rejects anything that isn't a JPEG within the size limit. */
+export async function checkPhoto(blob: unknown, size: ImageSize): Promise<Blob> {
+  if (!(blob instanceof Blob) || blob.size === 0) throw new ApiError(400, 'invalid_photo', 'A photo is missing.');
+  if (blob.size > LIMITS[size]) throw new ApiError(413, 'photo_too_large', 'That photo is too large.');
+  if (!(await isJpeg(blob))) throw new ApiError(415, 'invalid_photo', "That photo couldn't be read. Try another.");
+  return blob;
+}
+
+/** Checks both sizes of a photo before it's stored. */
 export async function checkPhotos(photos: Partial<Record<ImageSize, unknown>>): Promise<PhotoPair> {
-  for (const size of ['full', 'thumb'] as const) {
-    const blob = photos[size];
-    if (!(blob instanceof Blob) || blob.size === 0) throw new ApiError(400, 'invalid_photo', 'A photo is missing.');
-    if (blob.size > LIMITS[size]) throw new ApiError(413, 'photo_too_large', 'That photo is too large.');
-    if (!(await isJpeg(blob))) throw new ApiError(415, 'invalid_photo', "That photo couldn't be read. Try another.");
-  }
-  return photos as PhotoPair;
+  return { full: await checkPhoto(photos.full, 'full'), thumb: await checkPhoto(photos.thumb, 'thumb') };
 }
 
 export function createPhotoStore(options: { supabaseUrl: string; publishableKey: string; token: string; userId: string }): PhotoStore {

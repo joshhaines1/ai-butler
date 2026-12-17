@@ -4,8 +4,12 @@ import { applyEdit, combinationKey, emptyDetails, mergeSuggestedTags, type Edita
 import { toLocalInput, wallTimeIn, zonedToDate } from '@/lib/format';
 import { ButlerDB } from '@/services/local/db';
 import { createRepository } from '@/services/local/repository';
-import { suggest } from '@/services/mock/butler';
+import { suggest as suggestWith } from '@butler/domain/butler';
+import type { Garment, SuggestRequest, WearEvent } from '@butler/domain/schemas';
+import { newId } from '@/lib/id';
 import { garment, request } from './fixtures';
+
+const suggest = (g: Garment[], e: WearEvent[], r: SuggestRequest) => suggestWith(g, e, r, newId);
 
 let count = 0;
 const fresh = () => new ButlerDB(`regression-${++count}`);

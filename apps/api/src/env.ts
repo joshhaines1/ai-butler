@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseLimits } from './rateLimit';
 
 const schema = z.object({
   PORT: z.coerce.number().int().positive().default(8787),
@@ -6,6 +7,13 @@ const schema = z.object({
   SUPABASE_URL: z.url(),
   /** The publishable (anon) key, sent to Storage alongside the user's token. Not a secret. */
   SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
+  BUTLER_AGENT: z.string().default('rules'),
+  BUTLER_TAGGER: z.string().default('none'),
+  BUTLER_ALLOW_FAKE_AI: z.stringbool().default(false),
+  /** Per user, like "10/minute,200/day". Defaults in src/rateLimit.ts. */
+  BUTLER_RATE_SUGGEST: z.string().optional().transform((v) => (v ? parseLimits(v) : undefined)),
+  BUTLER_RATE_TAG: z.string().optional().transform((v) => (v ? parseLimits(v) : undefined)),
+  BUTLER_FAKE_TAGGER_DELAY_MS: z.coerce.number().int().min(0).max(60_000).default(1500),
   WEB_ORIGINS: z
     .string()
     .default('http://localhost:5173')

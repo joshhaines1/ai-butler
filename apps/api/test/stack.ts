@@ -5,9 +5,12 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import type { AiProviders } from '../src/ai/provider';
+import { rulesAgent } from '../src/ai/rules';
 import { createApp } from '../src/app';
 import { supabaseKeys } from '../src/auth';
 import { createDatabase } from '../src/db/client';
+import { DEFAULT_LIMITS, type RateLimits } from '../src/rateLimit';
 
 interface Status {
   API_URL: string;
@@ -28,9 +31,9 @@ function readStatus(): Status {
 
 export const stack = readStatus();
 
-export function testApp() {
+export function testApp(ai: AiProviders = { agent: rulesAgent, tagger: null }, limits: RateLimits = DEFAULT_LIMITS) {
   const { db, close } = createDatabase(stack.DB_URL);
-  const app = createApp({ db, keys: supabaseKeys(stack.API_URL), supabaseUrl: stack.API_URL, supabasePublishableKey: stack.ANON_KEY, webOrigins: ['http://localhost:5173'] });
+  const app = createApp({ db, ai, limits, keys: supabaseKeys(stack.API_URL), supabaseUrl: stack.API_URL, supabasePublishableKey: stack.ANON_KEY, webOrigins: ['http://localhost:5173'] });
   return { app, db, close };
 }
 

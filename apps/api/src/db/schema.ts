@@ -5,7 +5,7 @@
  */
 import type { Analysis, Color, FieldSource, OutfitContext, Place } from '@butler/domain/schemas';
 import { sql } from 'drizzle-orm';
-import { boolean, jsonb, pgTable, primaryKey, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, integer, jsonb, pgTable, primaryKey, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 const owner = () => uuid('user_id').notNull();
 const createdAt = () => timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow();
@@ -103,3 +103,10 @@ export const feedback = pgTable('feedback', {
   reason: text('reason').notNull().default(''),
   context: jsonb('context').$type<OutfitContext>().notNull(),
 }, (t) => [primaryKey({ columns: [t.userId, t.id] })]);
+
+export const rateLimits = pgTable('rate_limits', {
+  userId: owner(),
+  bucket: text('bucket').notNull(),
+  windowStart: timestamp('window_start', { withTimezone: true, mode: 'date' }).notNull(),
+  count: integer('count').notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.bucket, t.windowStart] })]);

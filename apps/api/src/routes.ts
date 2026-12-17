@@ -5,7 +5,7 @@
 import { zValidator } from '@hono/zod-validator';
 import { COPYABLE } from '@butler/domain/batch';
 import {
-  colorSchema, contextSchema, detailsSchema, draftPatchSchema, feedbackSchema, fieldSourceSchema, garmentPatchSchema,
+  colorSchema, contextSchema, suggestRequestSchema, detailsSchema, draftPatchSchema, feedbackSchema, fieldSourceSchema, garmentPatchSchema,
   profilePatchSchema, savedLookSchema, wearEventSchema,
 } from '@butler/domain/schemas';
 import { CATEGORIES } from '@butler/domain/vocab';
@@ -16,13 +16,18 @@ import type { AuthVariables } from './auth';
 import { withUser, type Database } from './db/client';
 import { ApiError, notFound } from './errors';
 import { createRepository, type ProfileDefaults, type Repository } from './repository';
-import { checkPhotos, createPhotoStore, type PhotoStore } from './storage';
+import { checkPhotos, checkPhoto, createPhotoStore, type PhotoStore } from './storage';
+import type { AiProviders } from './ai/provider';
+import { suggestOutfits, tagPhoto } from './ai/service';
+import { consume, rateLimit, type RateLimits } from './rateLimit';
 
 type Env = { Variables: AuthVariables };
 
 export interface RouteDeps {
   db: Database;
   photos: (c: Context<Env>) => PhotoStore;
+  ai: AiProviders;
+  limits: RateLimits;
 }
 
 /** Validation failures leave in the same error format as everything else. */
@@ -88,7 +93,7 @@ async function withNewPhotos<T>(store: PhotoStore, photos: { full: Blob; thumb: 
   }
 }
 
-export function userRoutes({ db, photos }: RouteDeps) {
+export function userRoutes({ db, photos, ai, limits }: RouteDeps) {
   const run = <T>(c: Context<Env>, fn: (repo: Repository) => Promise<T>) =>
     withUser(db, c.var.userId, (tx) => fn(createRepository(tx, c.var.userId)));
   const done = (c: Context<Env>) => c.body(null, 204);
@@ -215,6 +220,21 @@ export function userRoutes({ db, photos }: RouteDeps) {
     .delete('/feedback/:id', async (c) => {
       await run(c, (r) => r.feedback.remove(c.req.param('id')));
       return done(c);
+    })
+
+    // AI ------------------------------------------------------------------------------------
+    .post('/butler/suggest', rateLimit(db, 'suggest', limits.suggest), body(suggestRequestSchema), async (c) =>
+      c.json(await suggestOutfits(
+        { db, userId: c.var.userId, agent: ai.agent, signal: c.req.raw.signal },
+        c.req.valid('json'),
+      )))
+    .post('/tagger/tag', bodyLimit({ maxSize: 12 * 1024 * 1024 }), async (c) => {
+      if (!ai.tagger) throw new ApiError(404, 'tagger_unavailable', 'Guessing from photos isn’t switched on.');
+      await consume(db, c.var.userId, 'tag', limits.tag);
+      const form = await c.req.formData();
+      const image = await checkPhoto(form.get('image'), 'full');
+      const hint = z.string().max(2000).catch('').parse(form.get('hint') ?? '');
+      return c.json(await tagPhoto({ tagger: ai.tagger, signal: c.req.raw.signal }, { image, hint }));
     });
 }
 
