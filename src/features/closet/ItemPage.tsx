@@ -56,16 +56,16 @@ function ItemEditor({ garment }: { garment: Garment }) {
       <PageHeader title={name} sub="Changes save as you make them." />
 
       <div className="grid items-start gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-6 lg:gap-10">
-        <div className="rounded-2xl bg-board p-1.5 md:sticky md:top-22">
+        <div className="rounded-[14px] bg-board p-1.5 md:sticky md:top-12">
           <Photo id={garment.imageId} size="full" fit="contain" alt={name} className="h-[34dvh] w-full rounded-xl md:h-[min(52dvh,520px)]" />
           <dl className="grid grid-cols-2 gap-3 px-3 py-3 text-sm">
             <div>
               <dt className="text-muted">Times worn</dt>
-              <dd className="text-lg font-semibold tabular-nums">{stats?.count ?? 0}</dd>
+              <dd className="display text-2xl tabular-nums">{stats?.count ?? 0}</dd>
             </div>
             <div>
               <dt className="text-muted">Last worn</dt>
-              <dd className="text-lg font-semibold">{stats?.last ? shortDate(new Date(stats.last)) : 'Not yet'}</dd>
+              <dd className="display text-2xl">{stats?.last ? shortDate(new Date(stats.last)) : 'Not yet'}</dd>
             </div>
           </dl>
         </div>

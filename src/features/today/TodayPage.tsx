@@ -206,7 +206,7 @@ function Today({ profile }: { profile: Profile }) {
           <section aria-labelledby="results-title" className="min-w-0">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
-                <h2 id="results-title" ref={resultsHeading} tabIndex={-1} className="scroll-mt-4 text-[22px] leading-7 font-semibold tracking-[-0.015em] outline-none md:scroll-mt-24">
+                <h2 id="results-title" ref={resultsHeading} tabIndex={-1} className="display scroll-mt-4 text-[26px] leading-8 outline-none md:scroll-mt-12">
                   {result.outfits.length ? 'For your consideration' : 'I couldn’t put an outfit together'}
                 </h2>
                 <p className="mt-1 text-sm text-muted">

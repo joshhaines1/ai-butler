@@ -24,16 +24,16 @@ export const GarmentTile = memo(function GarmentTile({ garment, selecting, selec
 
   const content = (
     <>
-      <div className={cx('relative aspect-[3/4] overflow-hidden rounded-2xl bg-white', selected && 'ring-2 ring-ink')}>
+      <div className={cx('relative aspect-[3/4] overflow-hidden rounded-xl bg-white', selected && 'ring-2 ring-ink ring-offset-2 ring-offset-bg')}>
         <Photo id={imageId} className="size-full" />
         {pinned && (
-          <span className="absolute top-2 left-2 flex size-7 items-center justify-center rounded-full border border-graphite bg-primary text-graphite">
+          <span className="absolute top-2 left-2 flex size-7 items-center justify-center rounded-full bg-[#27241f] text-[#fbf8f2] ring-2 ring-white">
             <Pin aria-hidden size={14} fill="currentColor" />
             <span className="sr-only">Pinned</span>
           </span>
         )}
         {selecting && (
-          <span aria-hidden className={cx('absolute top-2 right-2 flex size-7 items-center justify-center rounded-full border border-graphite text-graphite', selected ? 'bg-primary' : 'bg-white')}>
+          <span aria-hidden className={cx('absolute top-2 right-2 flex size-7 items-center justify-center rounded-full border border-[#27241f]', selected ? 'bg-[#27241f] text-[#fbf8f2]' : 'bg-white text-[#27241f]')}>
             {selected && <Check size={16} />}
           </span>
         )}
@@ -46,11 +46,11 @@ export const GarmentTile = memo(function GarmentTile({ garment, selecting, selec
   return (
     <li className="min-w-0 p-1">
       {selecting ? (
-        <button type="button" aria-pressed={selected} onClick={() => onToggle(id)} className="press block w-full rounded-2xl text-left">
+        <button type="button" aria-pressed={selected} onClick={() => onToggle(id)} className="press block w-full rounded-xl text-left">
           {content}
         </button>
       ) : (
-        <Link to={`/closet/${id}`} className="press block rounded-2xl">{content}</Link>
+        <Link to={`/closet/${id}`} className="press block rounded-xl">{content}</Link>
       )}
     </li>
   );

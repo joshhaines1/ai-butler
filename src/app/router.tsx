@@ -48,7 +48,7 @@ function NotFound() {
 function Crashed() {
   return (
     <main className="mx-auto max-w-md px-6 py-24 text-center">
-      <h1 className="text-2xl font-semibold">Something went wrong</h1>
+      <h1 className="display text-3xl">Something went wrong</h1>
       <p className="mt-2 text-muted">Your closet is still saved in this browser.</p>
       <button type="button" className={buttonClass('primary', 'mt-6')} onClick={() => window.location.reload()}>Reload</button>
     </main>

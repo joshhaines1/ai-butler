@@ -50,7 +50,7 @@ function Steps({ profile }: { profile: Profile }) {
         <p className="shrink-0 text-sm text-muted">Step {step + 1} of {STEPS.length}</p>
         <div aria-hidden className="flex flex-1 gap-1.5">
           {STEPS.map((item, i) => (
-            <span key={item.title} className={cx('h-2 flex-1 rounded-full border', i <= step ? 'border-selected-line bg-primary' : 'border-line')} />
+            <span key={item.title} className={cx('h-2 flex-1 rounded-full border', i <= step ? 'border-primary bg-primary' : 'border-control/60')} />
           ))}
         </div>
       </div>

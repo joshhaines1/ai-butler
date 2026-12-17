@@ -18,7 +18,7 @@ export function applyTheme() {
   const theme = getTheme();
   const dark = theme === 'dark' || (theme === 'system' && systemDark().matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#222526' : '#f4f8fc');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1c1a17' : '#f4efe6');
 }
 
 export function watchSystemTheme() {

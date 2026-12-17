@@ -114,7 +114,7 @@ export function OutfitCard({ outfit, result, lead, animate, onChange, onReject, 
       aria-label={outfit.title}
       className={cx(
         'card flex flex-col gap-4 border p-3',
-        worn ? 'border-selected-line' : 'border-transparent',
+        worn ? 'border-ink' : 'border-transparent',
         lead && 'sm:col-span-2 sm:grid sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] sm:gap-5',
       )}
     >
@@ -134,7 +134,7 @@ export function OutfitCard({ outfit, result, lead, animate, onChange, onReject, 
             >
               <Photo id={garment.imageId} className="aspect-[3/4] rounded-lg" />
               {!worn && (
-                <span aria-hidden className="absolute right-1 bottom-1 flex size-6 items-center justify-center rounded-full bg-mist text-graphite">
+                <span aria-hidden className="absolute right-1 bottom-1 flex size-6 items-center justify-center rounded-full bg-primary text-on-primary ring-2 ring-white">
                   <Repeat2 size={14} />
                 </span>
               )}
@@ -147,7 +147,7 @@ export function OutfitCard({ outfit, result, lead, animate, onChange, onReject, 
 
       <div className={cx('flex min-w-0 flex-1 flex-col gap-3 px-1', lead && 'sm:py-3')}>
         <div>
-          <h3 className={cx('font-semibold tracking-[-0.01em]', lead ? 'text-xl' : 'text-lg')}>{outfit.title}</h3>
+          <h3 className={cx('display', lead ? 'text-2xl' : 'text-xl')}>{outfit.title}</h3>
           <p className="mt-1 text-[15px] leading-relaxed">{outfit.reason}</p>
           <p className="mt-2 text-sm leading-relaxed text-muted">
             {ids.flatMap((id) => garments.get(id) ?? []).map(displayName).join(', ')}

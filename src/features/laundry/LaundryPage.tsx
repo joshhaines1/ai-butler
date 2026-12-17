@@ -41,7 +41,7 @@ export function LaundryPage() {
           {washing.map((g) => (
             <li key={g.id} className="flex items-center gap-3 py-3">
               <Link to={`/closet/${g.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl">
-                <span className="shrink-0 rounded-xl bg-board p-1"><Photo id={g.imageId} className="h-16 w-12 rounded-lg" /></span>
+                <span className="shrink-0 rounded-[10px] bg-board p-1"><Photo id={g.imageId} className="h-16 w-12 rounded-lg" /></span>
                 <span className="min-w-0 text-[15px] font-medium break-words">{displayName(g)}</span>
               </Link>
               <Button aria-label={`Mark ${displayName(g)} clean`} onClick={() => markClean([g.id])}>Clean</Button>

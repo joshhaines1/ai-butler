@@ -15,7 +15,7 @@ export function ReadyToWear({ garments }: { garments: Garment[] }) {
   return (
     <section aria-labelledby="ready-title" className="min-w-0">
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 id="ready-title" className="text-[22px] leading-7 font-semibold tracking-[-0.015em]">Ready to wear</h2>
+        <h2 id="ready-title" className="display text-[26px] leading-8">Ready to wear</h2>
         <p className="text-sm text-muted">{plural(ready.length, 'piece')}</p>
       </div>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">

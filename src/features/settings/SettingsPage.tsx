@@ -32,7 +32,7 @@ export function SettingsPage() {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="grid gap-3 md:grid-cols-[200px_minmax(0,1fr)] md:gap-6 lg:grid-cols-[352px_minmax(0,1fr)] lg:gap-10">
-      <h2 className="text-lg font-semibold tracking-[-0.01em] md:pt-5">{title}</h2>
+      <h2 className="display text-xl md:pt-5">{title}</h2>
       <div className="card space-y-5 p-4 md:p-6">{children}</div>
     </section>
   );

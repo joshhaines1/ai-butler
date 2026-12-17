@@ -86,7 +86,7 @@ export function Eyedropper({ imageId, count, max, onPick, onClose }: {
             <canvas ref={canvas} data-testid="eyedropper-canvas" className="size-full rounded-xl" />
             <span
               aria-hidden
-              className="pointer-events-none absolute size-9 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white ring-2 ring-graphite"
+              className="pointer-events-none absolute size-9 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white ring-2 ring-[#27241f]"
               style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }}
             />
           </div>

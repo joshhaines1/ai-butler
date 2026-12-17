@@ -57,7 +57,7 @@ export function AuthPage({ mode }: { mode: 'in' | 'up' }) {
 
       <div className="flex justify-center px-6 py-6 md:items-center md:p-12">
         <form onSubmit={submit} className="w-full max-w-sm space-y-4">
-          <h1 className="mb-5 text-2xl font-semibold tracking-tight">{copy.title}</h1>
+          <h1 className="display mb-5 text-3xl">{copy.title}</h1>
           {mode === 'up' && <TextField label="Name" required pattern=".*\S.*" maxLength={60} autoComplete="given-name" value={name} onValue={setName} />}
           <TextField label="Email" type="email" required autoComplete="email" value={email} onValue={setEmail} />
           <TextField

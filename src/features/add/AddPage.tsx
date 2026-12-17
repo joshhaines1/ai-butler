@@ -207,12 +207,12 @@ function DraftEditor({ draft, drafts, capture, onSelect }: {
                 >
                   <Photo id={item.imageId} className="size-full" />
                   {busy && (
-                    <span className="absolute right-1 bottom-1 flex size-5 items-center justify-center rounded-full bg-white text-graphite">
+                    <span className="absolute right-1 bottom-1 flex size-5 items-center justify-center rounded-full bg-white text-[#27241f]">
                       <LoaderCircle aria-hidden size={13} className="animate-spin" />
                     </span>
                   )}
                   {!busy && tagged && (
-                    <span className="absolute right-1 bottom-1 flex size-5 items-center justify-center rounded-full border border-graphite bg-primary text-graphite">
+                    <span className="absolute right-1 bottom-1 flex size-5 items-center justify-center rounded-full bg-primary text-on-primary ring-2 ring-white">
                       <Check aria-hidden size={13} />
                     </span>
                   )}
@@ -230,9 +230,9 @@ function DraftEditor({ draft, drafts, capture, onSelect }: {
           size="full"
           fit="contain"
           alt={`Photo ${index + 1} of ${drafts.length}`}
-          className="h-[19dvh] w-full rounded-2xl border-[6px] border-board md:sticky md:top-22 md:h-[min(60dvh,560px)]"
+          className="h-[19dvh] w-full rounded-2xl border-[6px] border-board md:sticky md:top-12 md:h-[min(60dvh,560px)]"
         />
-        <div className="min-w-0 space-y-5 md:rounded-2xl md:bg-surface md:p-6">
+        <div className="min-w-0 space-y-5 md:rounded-[14px] md:border md:border-line md:bg-surface md:p-7">
           <GarmentForm
             imageId={draft.imageId}
             value={value}

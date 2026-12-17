@@ -70,7 +70,7 @@ function Saved() {
         <li key={look.id} className="card grid grid-cols-[minmax(0,45%)_minmax(0,1fr)] items-center gap-4 p-3">
           <OutfitPhotos ids={look.garmentIds} garments={garments} />
           <div className="flex min-w-0 flex-col items-start gap-2 py-1">
-            <h2 className="max-w-full leading-snug font-semibold break-words">{look.name}</h2>
+            <h2 className="display max-w-full text-lg leading-snug break-words">{look.name}</h2>
             <WearAgain ids={look.garmentIds} />
             <Confirm
               trigger={<Button variant="ghost"><Trash2 size={16} />Remove</Button>}
@@ -117,7 +117,7 @@ function WearHistory() {
         const date = new Date(list[0]!.wornAt);
         return (
           <section key={date.toDateString()}>
-            <h2 className="mb-2 font-semibold">{longDate(date)}</h2>
+            <h2 className="display mb-3 text-xl">{longDate(date)}</h2>
             <ul className="grid gap-3 lg:grid-cols-2">
               {list.map((event) => (
                 <li key={event.id} className="card grid grid-cols-[minmax(0,45%)_minmax(0,1fr)] items-center gap-4 p-3">

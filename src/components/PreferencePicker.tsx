@@ -30,8 +30,8 @@ export function PreferencePicker({ preference, pinned, onChange }: {
             {pinned && preference.level === 'never' ? '“Never” wins over a pin, so this won’t be picked.' : 'Clears once you wear it.'}
           </span>
         </span>
-        <span aria-hidden className={cx('flex h-7 w-12 shrink-0 items-center rounded-full border px-0.5', pinned ? 'border-selected-line bg-primary' : 'border-control bg-surface')}>
-          <span className={cx('size-5 rounded-full transition-[translate] duration-150 ease-out motion-reduce:transition-none', pinned ? 'translate-x-5 bg-graphite' : 'bg-control')} />
+        <span aria-hidden className={cx('flex h-7 w-12 shrink-0 items-center rounded-full border px-0.5', pinned ? 'border-primary bg-primary' : 'border-control bg-surface')}>
+          <span className={cx('size-5 rounded-full transition-[translate] duration-150 ease-out motion-reduce:transition-none', pinned ? 'translate-x-5 bg-on-primary' : 'bg-control')} />
         </span>
       </button>
     </div>
