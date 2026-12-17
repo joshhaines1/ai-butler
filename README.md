@@ -12,7 +12,7 @@ The backend is being built (see [docs/backend-contract.md](docs/backend-contract
 
 In the full-backend mode, reads and safe-to-repeat writes are retried through brief outages, reads wait while the device is offline, and a banner says changes won't save until it reconnects. An ended session returns to sign-in with a message.
 
-Outfit suggestions come from scoring rules in every mode: in the browser for the demo, on the API in the full-backend mode. No AI model is connected yet. The API has a slot for one (see [Connecting a model](#connecting-a-model)). Export and import aren't available in the full-backend mode yet.
+Outfit suggestions come from scoring rules in every mode: in the browser for the demo, on the API in the full-backend mode. No AI model is connected yet. The API has a slot for one (see [Connecting a model](#connecting-a-model)). Export and import are only in the modes where the closet is in the browser, for moving it between browsers. With the full backend, an account's closet is on every device already.
 
 ## Run it
 
@@ -135,9 +135,43 @@ npm run test:e2e:remote                   # browser tests against the real API a
 
 The browser tests also build the app with a scriptable fake vision model (`e2e/fake/`) to test slow, wrong and failing answers. It is never part of the normal build.
 
+## Deploy it
+
+Three pieces, each on any host you like: a Supabase project, the API as a container, and the web app as static files.
+
+**Supabase.** Create a project, then apply the migrations with `supabase link --project-ref <ref>` and `supabase db push`. Under Authentication → URL Configuration, set the site URL and redirect URLs to the web app's address.
+
+**API.** Build the image from the repository root:
+
+```sh
+docker build -f apps/api/Dockerfile -t butler-api .
+docker run -p 8787:8787 --env-file apps/api/.env butler-api
+```
+
+The image holds one bundled file (`npm run build -w @butler/api` makes the same `apps/api/dist/server.js`), runs as a non-root user and answers `GET /health`. It needs the variables in [apps/api/.env.example](apps/api/.env.example):
+
+- `DATABASE_URL`: the direct connection or session pooler, not the transaction pooler.
+- `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
+- `WEB_ORIGINS`: the web app's address.
+- `SUPABASE_ISSUER`: only if the API reaches Supabase at a different address than browsers do.
+
+**Web.** `npm run build -w @butler/web` writes static files to `apps/web/dist`. The `VITE_*` variables are read at build time, so set `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_API_URL` before building. The host must serve `index.html` for unknown paths, because routing happens in the browser. It must also serve over HTTPS, which the camera and the service worker need.
+
+**CI.** [.github/workflows/ci.yml](.github/workflows/ci.yml) runs on every push and pull request:
+
+- lint, typecheck, unit tests and both builds
+- the API tests, the contract suite and the remote browser tests against Supabase in Docker, using the bundled API
+- the demo browser tests
+- a Docker build
+
+[.github/workflows/migrations.yml](.github/workflows/migrations.yml) pushes new migrations to production when they land on `main`. It does nothing until you set these in the repository settings:
+
+- the variable `SUPABASE_PROJECT_REF`
+- the secrets `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD`, in an environment named `production`
+
 ## Before launching publicly
 
-- Replace sign-in. The current one protects nothing.
+- Deploy with accounts on. The demo sign-in, used when no Supabase variables are set, protects nothing.
 - Open-Meteo's free tier is for non-commercial use and requires attribution. Review its terms.
 - `heic-to` bundles libheif, which is LGPL. Review the license obligations.
 - `package.json` overrides `glob` under `workbox-build` to clear audit advisories. Remove the override once workbox updates.

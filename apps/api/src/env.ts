@@ -5,6 +5,9 @@ const schema = z.object({
   PORT: z.coerce.number().int().positive().default(8787),
   DATABASE_URL: z.url(),
   SUPABASE_URL: z.url(),
+  /** The issuer tokens must carry. Defaults to <SUPABASE_URL>/auth/v1. Set it only when the API
+   * reaches Supabase at a different address than the one users sign in at, as in local Docker. */
+  SUPABASE_ISSUER: z.url().optional(),
   /** The publishable (anon) key, sent to Storage alongside the user's token. Not a secret. */
   SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
   BUTLER_AGENT: z.string().default('rules'),

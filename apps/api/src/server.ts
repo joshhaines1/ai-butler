@@ -12,7 +12,7 @@ const limits = {
   suggest: env.BUTLER_RATE_SUGGEST ?? DEFAULT_LIMITS.suggest,
   tag: env.BUTLER_RATE_TAG ?? DEFAULT_LIMITS.tag,
 };
-const app = createApp({ db, ai: createAiProviders(env), limits, keys: supabaseKeys(env.SUPABASE_URL), supabaseUrl: env.SUPABASE_URL, supabasePublishableKey: env.SUPABASE_PUBLISHABLE_KEY, webOrigins: env.WEB_ORIGINS });
+const app = createApp({ db, ai: createAiProviders(env), limits, keys: supabaseKeys(env.SUPABASE_URL), supabaseUrl: env.SUPABASE_URL, issuer: env.SUPABASE_ISSUER, supabasePublishableKey: env.SUPABASE_PUBLISHABLE_KEY, webOrigins: env.WEB_ORIGINS });
 
 const server = serve({ fetch: app.fetch, port: env.PORT }, ({ port }) => {
   console.log(`API listening on http://localhost:${port}`);

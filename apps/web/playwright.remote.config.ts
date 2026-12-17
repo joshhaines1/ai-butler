@@ -31,7 +31,8 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${WEB_PORT}`, serviceWorkers: 'block', trace: 'retain-on-failure' },
   webServer: [
     {
-      command: 'npx tsx apps/api/src/server.ts',
+      // API_COMMAND runs something else, such as the production bundle in CI.
+      command: process.env.API_COMMAND ?? 'npx tsx apps/api/src/server.ts',
       cwd: root,
       url: `${API_URL}/health`,
       reuseExistingServer: false,

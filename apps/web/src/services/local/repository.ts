@@ -8,7 +8,7 @@ import {
 } from '@butler/domain/schemas';
 import { subcategoryDefaults } from '@butler/domain/vocab';
 import { newId } from '@/lib/id';
-import type { PreparedImage, UserServices } from '../contracts';
+import type { BackupService, PreparedImage, UserServices } from '../contracts';
 import { createBackup } from './backup';
 import type { ButlerDB, StoredImage } from './db';
 
@@ -27,7 +27,7 @@ async function storeImage(id: string, userId: string, { full, thumb }: PreparedI
   return { id, userId, type: full.type, full: fullBytes, thumbType: thumb.type, thumb: thumbBytes };
 }
 
-export function createRepository(db: ButlerDB, userId: string): Omit<UserServices, 'butler' | 'tagger'> {
+export function createRepository(db: ButlerDB, userId: string): Omit<UserServices, 'butler' | 'tagger'> & { backup: BackupService } {
   function mine<T extends { id: string; userId: string }>(table: EntityTable<T, 'id'>): Promise<T[]> {
     return table.where('userId').equals(userId).toArray() as Promise<T[]>;
   }

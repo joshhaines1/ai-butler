@@ -24,7 +24,9 @@ export default async function setup(project: TestProject) {
   }
   const publishableKey = status.PUBLISHABLE_KEY ?? status.ANON_KEY!;
 
-  const api = spawn('npx', ['tsx', 'apps/api/src/server.ts'], {
+  // API_COMMAND runs something else, such as the production bundle in CI.
+  const [command, ...args] = (process.env.API_COMMAND ?? 'npx tsx apps/api/src/server.ts').split(' ');
+  const api = spawn(command!, args, {
     cwd: root,
     stdio: ['ignore', 'pipe', 'pipe'],
     env: {

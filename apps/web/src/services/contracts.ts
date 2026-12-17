@@ -121,7 +121,8 @@ export interface UserServices {
   feedback: FeedbackService;
   butler: ButlerService;
   tagger: TaggerService;
-  backup: BackupService;
+  /** Only where the closet lives in the browser, for moving it between browsers. */
+  backup?: BackupService;
 }
 
 export interface Forecast {

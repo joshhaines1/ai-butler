@@ -133,3 +133,11 @@ test('a server that is briefly busy is retried without the user noticing', async
   await expect(page.getByRole('heading', { level: 1, name: 'Closet' })).toBeVisible();
   expect(refused).toBe(1);
 });
+
+test('settings explain that the closet syncs, and offer no export or import', async ({ page }) => {
+  await signUp(page);
+  await page.getByRole('link', { name: 'Settings' }).filter({ visible: true }).first().click();
+  await expect(page.getByText('Your closet is saved to your account, on every device you sign in on.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Export' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Import' })).toHaveCount(0);
+});

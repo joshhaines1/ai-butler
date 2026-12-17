@@ -10,6 +10,7 @@ import { Button, Choice, Confirm, Loading, PageHeader } from '@/components/ui';
 import type { Profile } from '@butler/domain/schemas';
 import { plural, toLocalInput } from '@/lib/format';
 import { setTheme, useTheme } from '@/lib/theme';
+import type { BackupService } from '@/services';
 
 export function SettingsPage() {
   const { data } = useProfile();
@@ -67,12 +68,39 @@ function Appearance() {
 
 function Data({ onImported }: { onImported(): void }) {
   const toast = useToast();
+  const { api } = useUser();
   const { data: garments } = useGarments();
-  const input = useRef<HTMLInputElement>(null);
-  const exportData = useAction((api) => api.backup.export());
-  const importData = useAction((api, file: File) => api.backup.import(file));
-  const removeSamples = useAction((api) => api.closet.removeSamples());
+  const removeSamples = useAction((services) => services.closet.removeSamples());
   const hasSamples = garments?.some((g) => g.isSample);
+
+  return (
+    <Section title="Your data">
+      {api.backup ? (
+        <Backup backup={api.backup} onImported={onImported} />
+      ) : (
+        <p className="text-sm leading-relaxed text-muted">Your closet is saved to your account, on every device you sign in on.</p>
+      )}
+      {hasSamples ? (
+        <Confirm
+          trigger={<Button>Remove sample closet</Button>}
+          title="Remove the sample closet?"
+          description="Sample pieces, and history made only of samples, are deleted. Your own clothes stay."
+          action="Remove"
+          onConfirm={() => removeSamples.mutate(undefined, { onSuccess: () => toast('Sample closet removed.') })}
+        />
+      ) : (
+        <SampleButton />
+      )}
+    </Section>
+  );
+}
+
+/** Export and import, for a closet that lives in this browser. */
+function Backup({ backup, onImported }: { backup: BackupService; onImported(): void }) {
+  const toast = useToast();
+  const input = useRef<HTMLInputElement>(null);
+  const exportData = useAction(() => backup.export());
+  const importData = useAction((_, file: File) => backup.import(file));
 
   function download(blob: Blob) {
     const url = URL.createObjectURL(blob);
@@ -87,7 +115,7 @@ function Data({ onImported }: { onImported(): void }) {
   }
 
   return (
-    <Section title="Your data">
+    <>
       <p className="text-sm leading-relaxed text-muted">
         Your closet is stored only in this browser and doesn’t sync yet. Export it to make a backup, or to move it to
         your phone or computer. Importing merges: newer edits win, and deletions don’t carry over.
@@ -121,18 +149,7 @@ function Data({ onImported }: { onImported(): void }) {
           }}
         />
       </div>
-      {hasSamples ? (
-        <Confirm
-          trigger={<Button>Remove sample closet</Button>}
-          title="Remove the sample closet?"
-          description="Sample pieces, and history made only of samples, are deleted. Your own clothes stay."
-          action="Remove"
-          onConfirm={() => removeSamples.mutate(undefined, { onSuccess: () => toast('Sample closet removed.') })}
-        />
-      ) : (
-        <SampleButton />
-      )}
-    </Section>
+    </>
   );
 }
 

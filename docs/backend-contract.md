@@ -166,6 +166,8 @@ Response:
 
 The client drives this. If the server runs analysis itself, keep the same merge and `requestId` rules.
 
-## Moving existing closets
+## Export and import
 
-Settings > Export produces newline-delimited JSON: a header line, then one `{ "kind", "data" }` record per line, with photos in base64. The parser is [`apps/web/src/services/local/backup.ts`](../apps/web/src/services/local/backup.ts), and a server-side importer can read the same file.
+Only where the closet lives in the browser: `UserServices.backup` is optional, and the full-backend mode leaves it out, so Settings doesn't offer it. There is no server-side importer.
+
+Settings > Export produces newline-delimited JSON: a header line, then one `{ "kind", "data" }` record per line, with photos in base64. The parser is [`apps/web/src/services/local/backup.ts`](../apps/web/src/services/local/backup.ts).

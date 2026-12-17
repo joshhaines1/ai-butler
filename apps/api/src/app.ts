@@ -16,6 +16,8 @@ export interface AppDeps {
   /** The Supabase project URL. Tokens must be issued by <url>/auth/v1. */
   supabaseUrl: string;
   supabasePublishableKey: string;
+  /** Defaults to <supabaseUrl>/auth/v1. */
+  issuer?: string;
   webOrigins: string[];
   ai: AiProviders;
   limits?: RateLimits;
@@ -23,8 +25,9 @@ export interface AppDeps {
   photos?: RouteDeps['photos'];
 }
 
-export function createApp({ db, keys, supabaseUrl, supabasePublishableKey, webOrigins, ai, limits = DEFAULT_LIMITS, photos }: AppDeps) {
-  const issuer = new URL('/auth/v1', supabaseUrl).toString();
+export function createApp(deps: AppDeps) {
+  const { db, keys, supabaseUrl, supabasePublishableKey, webOrigins, ai, limits = DEFAULT_LIMITS, photos } = deps;
+  const issuer = deps.issuer ?? new URL('/auth/v1', supabaseUrl).toString();
 
   const authed = new Hono<{ Variables: AuthVariables }>()
     .use(requireUser({ keys, issuer }))

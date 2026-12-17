@@ -89,10 +89,5 @@ export function createRemoteRepository({ rpc, send }: Api): DataServices {
       remove: (id) => done(rpc.feedback[':id'].$delete({ param: { id } })),
     },
 
-    // Export and import move to the server in a later phase. Until then, say so plainly.
-    backup: {
-      export: () => Promise.reject(new Error('Export isn’t available with an account yet. It’s coming soon.')),
-      import: () => Promise.reject(new Error('Import isn’t available with an account yet. It’s coming soon.')),
-    },
   };
 }

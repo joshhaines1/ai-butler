@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Only what the API needs: Postgres, Auth, Storage and the gateway in front of them.
+  SUPABASE_EXCLUDE: realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+jobs:
+  checks:
+    name: Lint, types, unit tests, builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run build -w @butler/api
+
+  backend:
+    name: API and full-backend browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: supabase start -x "$SUPABASE_EXCLUDE"
+      - run: npm ci
+      # The remote suites run the production bundle, not the TypeScript source.
+      - run: npm run build -w @butler/api
+      - run: npm run test:api
+        env:
+          API_COMMAND: node apps/api/dist/server.js
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:e2e:remote
+        env:
+          API_COMMAND: node apps/api/dist/server.js
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: remote-e2e-traces
+          path: apps/web/test-results
+          retention-days: 7
+
+  e2e:
+    name: Demo-mode browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: demo-e2e-traces
+          path: apps/web/test-results
+          retention-days: 7
+
+  docker:
+    name: API image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f apps/api/Dockerfile -t ai-butler-api:ci .
