@@ -22,13 +22,13 @@ export interface RateLimits {
  * limit through around a window boundary, which is fine for cost control.
  */
 export const DEFAULT_LIMITS: RateLimits = {
-  suggest: [{ max: 10, windowSeconds: 60 }, { max: 200, windowSeconds: 86_400 }],
+  suggest: [{ max: 10, windowSeconds: 60 }, { max: 50, windowSeconds: 86_400 }],
   tag: [{ max: 40, windowSeconds: 60 }, { max: 1000, windowSeconds: 86_400 }],
 };
 
 const UNITS: Record<string, number> = { second: 1, minute: 60, hour: 3600, day: 86_400 };
 
-/** Reads limits written like "10/minute,200/day". */
+/** Reads limits written like "10/minute,50/day". */
 export function parseLimits(value: string): Limit[] {
   const limits = value.split(',').map((part) => {
     const match = /^\s*(\d+)\s*\/\s*(second|minute|hour|day)\s*$/.exec(part);
