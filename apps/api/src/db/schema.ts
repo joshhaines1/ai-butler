@@ -3,7 +3,7 @@
  * database; keep this file in step with them. Row shapes are converted to and from the domain
  * types in packages/domain/src/schemas.ts by the API's services.
  */
-import type { Analysis, Color, FieldSource, OutfitContext, Place } from '@butler/domain/schemas';
+import type { Analysis, Color, FieldSource, OutfitContext, Place, TripDay } from '@butler/domain/schemas';
 import { sql } from 'drizzle-orm';
 import { boolean, integer, jsonb, pgTable, primaryKey, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
@@ -92,6 +92,22 @@ export const savedLooks = pgTable('saved_looks', {
   createdAt: createdAt(),
   garmentIds: text('garment_ids').array().notNull(),
   name: text('name').notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.id] })]);
+
+export const trips = pgTable('trips', {
+  userId: owner(),
+  id: text('id').notNull(),
+  createdAt: createdAt(),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  name: text('name').notNull(),
+  destination: jsonb('destination').$type<Place>(),
+  note: text('note').notNull().default(''),
+  maxShoes: smallint('max_shoes').notNull(),
+  maxOuterwear: smallint('max_outerwear').notNull(),
+  includeLaundry: boolean('include_laundry').notNull().default(false),
+  days: jsonb('days').$type<TripDay[]>().notNull(),
+  packedIds: textArray('packed_ids'),
+  missing: textArray('missing'),
 }, (t) => [primaryKey({ columns: [t.userId, t.id] })]);
 
 export const feedback = pgTable('feedback', {

@@ -297,6 +297,20 @@ export function contractSuite(newUsers: () => Promise<[DataServices, DataService
       expect(await a.wears.list()).toEqual([]);
     });
 
+    it('launders only the chosen pieces', async () => {
+      await a.closet.createMany([
+        { details: { category: 'top' }, image: image() },
+        { details: { category: 'bottom' }, image: image() },
+      ]);
+      const ids = (await a.closet.list()).map((g) => g.id);
+      const event = await a.wears.record({ garmentIds: ids, wornAt: new Date().toISOString(), context: null });
+      await a.wears.sendToLaundry(event.id, [ids[0]!]);
+
+      const status = new Map((await a.closet.list()).map((g) => [g.id, g.status]));
+      expect(ids.map((id) => status.get(id))).toEqual(['laundry', 'available']);
+      expect((await a.wears.list())[0]!.launderedIds).toEqual([ids[0]]);
+    });
+
     it('undoing an old wear leaves clothes a newer wear sent to the wash', async () => {
       await a.closet.createMany([{ details: { category: 'top' }, image: image() }]);
       const id = (await a.closet.list())[0]!.id;
@@ -319,6 +333,34 @@ export function contractSuite(newUsers: () => Promise<[DataServices, DataService
     it('refuses a wear of clothes that are gone', async () => {
       await expect(a.wears.record({ garmentIds: ['missing'], wornAt: new Date().toISOString(), context: null }))
         .rejects.toThrow('no longer in your closet');
+    });
+  });
+
+  describe('trips', () => {
+    const input = (garmentIds: string[]) => ({
+      name: 'Lisbon', destination: null, note: '', maxShoes: 2, maxOuterwear: 1, includeLaundry: false,
+      days: [{ date: '2026-06-10', formality: 3, weather: null, garmentIds, note: '' }], packedIds: [], missing: [],
+    });
+
+    it('saves, replaces, lists and removes', async () => {
+      const { shirt, shoes } = await seed();
+      const trip = await a.trips.save(input([shirt.id, shoes.id]));
+      expect(await a.trips.list()).toEqual([trip]);
+
+      const changed = await a.trips.save({ ...input([shirt.id]), id: trip.id, packedIds: [shirt.id] });
+      expect(changed).toMatchObject({ id: trip.id, createdAt: trip.createdAt, packedIds: [shirt.id] });
+      expect(await a.trips.list()).toEqual([changed]);
+
+      await a.trips.remove(trip.id);
+      expect(await a.trips.list()).toEqual([]);
+    });
+
+    it('keeps one user’s trips from another', async () => {
+      const trip = await a.trips.save(input([]));
+      expect(await b.trips.list()).toEqual([]);
+      await expect(b.trips.save({ ...input([]), id: trip.id, name: 'Hijacked' })).rejects.toThrow('no longer exists');
+      await b.trips.remove(trip.id);
+      expect(await a.trips.list()).toEqual([trip]);
     });
   });
 

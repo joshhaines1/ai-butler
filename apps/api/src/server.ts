@@ -10,6 +10,7 @@ const env = readEnv();
 const { db, close } = createDatabase(env.DATABASE_URL);
 const limits = {
   suggest: env.BUTLER_RATE_SUGGEST ?? DEFAULT_LIMITS.suggest,
+  trip: env.BUTLER_RATE_TRIP ?? DEFAULT_LIMITS.trip,
   tag: env.BUTLER_RATE_TAG ?? DEFAULT_LIMITS.tag,
 };
 const app = createApp({ db, ai: createAiProviders(env), limits, keys: supabaseKeys(env.SUPABASE_URL), supabaseUrl: env.SUPABASE_URL, issuer: env.SUPABASE_ISSUER, supabasePublishableKey: env.SUPABASE_PUBLISHABLE_KEY, webOrigins: env.WEB_ORIGINS });

@@ -3,7 +3,7 @@ import { copyPatch } from '@butler/domain/batch';
 import { applyEdit, displayName, emptyDetails, mergeSuggestedTags, newDraft, type Edit } from '@butler/domain/garments';
 import { preferenceOf } from '@butler/domain/preference';
 import {
-  NO_ANALYSIS, draftSchema, feedbackSchema, garmentSchema, profileSchema, savedLookSchema, wearEventSchema,
+  NO_ANALYSIS, draftSchema, feedbackSchema, garmentSchema, profileSchema, savedLookSchema, tripSchema, wearEventSchema,
   type Color, type Draft, type Garment, type Profile, type WearEvent,
 } from '@butler/domain/schemas';
 import { subcategoryDefaults } from '@butler/domain/vocab';
@@ -150,7 +150,7 @@ export function createRepository(db: ButlerDB, userId: string): Omit<UserService
         }),
 
       removeSamples: () =>
-        db.transaction('rw', [db.garments, db.images, db.wears, db.looks, db.feedback], async () => {
+        db.transaction('rw', [db.garments, db.images, db.wears, db.looks, db.feedback, db.trips], async () => {
           const samples = (await mine(db.garments)).filter((g) => g.isSample);
           const ids = new Set(samples.map((g) => g.id));
           // Records that mix sample and real clothes stay.
@@ -158,6 +158,11 @@ export function createRepository(db: ButlerDB, userId: string): Omit<UserService
           await db.wears.bulkDelete((await mine(db.wears)).filter(onlySamples).map((r) => r.id));
           await db.looks.bulkDelete((await mine(db.looks)).filter(onlySamples).map((r) => r.id));
           await db.feedback.bulkDelete((await mine(db.feedback)).filter(onlySamples).map((r) => r.id));
+          // A trip is a plan the user made, so it stays, without the sample pieces.
+          const real = (list: string[]) => list.filter((id) => !ids.has(id));
+          await db.trips.bulkPut((await mine(db.trips)).map((trip) => ({
+            ...trip, days: trip.days.map((day) => ({ ...day, garmentIds: real(day.garmentIds) })), packedIds: real(trip.packedIds),
+          })));
           await db.images.bulkDelete(samples.map((g) => g.imageId));
           await db.garments.bulkDelete([...ids]);
         }),
@@ -294,13 +299,13 @@ export function createRepository(db: ButlerDB, userId: string): Omit<UserService
           return event;
         }),
 
-      sendToLaundry: (eventId) =>
+      sendToLaundry: (eventId, garmentIds) =>
         db.transaction('rw', db.wears, db.garments, async () => {
           const event = await ownedWear(eventId);
           if (!event) return;
           // Shoes and accessories rarely go in the wash after one wear.
           const moving = (await ownedGarments(event.garmentIds)).filter(
-            (g) => g.status === 'available' && ['top', 'bottom', 'one_piece'].includes(g.category),
+            (g) => g.status === 'available' && ['top', 'bottom', 'one_piece'].includes(g.category) && (!garmentIds || garmentIds.includes(g.id)),
           );
           await db.garments.bulkPut(moving.map((g) => ({ ...g, status: 'laundry' as const, updatedAt: now() })));
           const launderedIds = [...new Set([...event.launderedIds, ...moving.map((g) => g.id)])];
@@ -337,6 +342,25 @@ export function createRepository(db: ButlerDB, userId: string): Omit<UserService
       },
       async remove(id) {
         await db.looks.where('id').equals(id).and((row) => row.userId === userId).delete();
+      },
+    },
+
+    trips: {
+      async list() {
+        return (await mine(db.trips)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      },
+      save: (input) =>
+        db.transaction('rw', db.trips, async () => {
+          const existing = input.id ? await db.trips.get(input.id) : undefined;
+          if (input.id && existing?.userId !== userId) throw new Error('That trip no longer exists.');
+          const trip = tripSchema.parse({
+            ...input, id: existing?.id ?? newId(), userId, createdAt: existing?.createdAt ?? now(), updatedAt: now(),
+          });
+          await db.trips.put(trip);
+          return trip;
+        }),
+      async remove(id) {
+        await db.trips.where('id').equals(id).and((row) => row.userId === userId).delete();
       },
     },
 

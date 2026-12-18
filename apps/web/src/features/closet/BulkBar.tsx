@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react';
+import { Trash2, WashingMachine } from 'lucide-react';
 import { useState } from 'react';
 import { useAction } from '@/app/data';
 import { useToast } from '@/components/toast';
@@ -14,10 +14,28 @@ export function BulkBar({ items, onDone }: { items: Garment[]; onDone(): void })
   const toast = useToast();
   const ids = items.map((g) => g.id);
   const remove = useAction((api) => api.closet.remove(ids));
+  const update = useAction(async (api, changes: { ids: string[]; status: Garment['status'] }[]) => {
+    for (const { ids, status } of changes) await api.closet.update(ids, { status });
+  });
+  const washable = items.filter((g) => g.status !== 'laundry');
+
+  function launder() {
+    // Undo puts each piece back the way it was, not just "available".
+    const previous = [...new Set(washable.map((g) => g.status))].map((status) => ({
+      status,
+      ids: washable.filter((g) => g.status === status).map((g) => g.id),
+    }));
+    update.mutate([{ ids: washable.map((g) => g.id), status: 'laundry' }], {
+      onSuccess: () => {
+        toast(`${plural(washable.length, 'piece')} moved to laundry.`, { action: { label: 'Undo', run: () => update.mutate(previous) } });
+        onDone();
+      },
+    });
+  }
 
   return (
-    <div role="region" aria-label="Bulk changes" className="sticky bottom-[calc(var(--tabbar)+env(safe-area-inset-bottom))] z-20 -mx-4 mt-4 flex flex-wrap items-center gap-2 border-t border-line bg-bg px-4 py-3 md:bottom-0 md:mx-0 md:px-0 md:pb-[calc(12px+env(safe-area-inset-bottom))]">
-      <p aria-live="polite" className="mr-auto text-sm font-medium">{items.length} selected</p>
+    <div role="region" aria-label="Bulk changes" className="sticky bottom-[calc(var(--tabbar)+env(safe-area-inset-bottom))] z-20 -mx-4 mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-line bg-bg px-4 py-3 md:bottom-0 md:mx-0 md:px-0 md:pb-[calc(12px+env(safe-area-inset-bottom))]">
+      <p aria-live="polite" className="mr-auto w-full text-sm font-medium min-[480px]:w-auto">{items.length} selected</p>
       <Confirm
         trigger={<Button variant="danger" aria-label="Delete selected" disabled={!items.length}><Trash2 size={17} /></Button>}
         title={`Delete ${plural(items.length, 'piece')}?`}
@@ -30,6 +48,10 @@ export function BulkBar({ items, onDone }: { items: Garment[]; onDone(): void })
           },
         })}
       />
+      <Button className="px-4" disabled={!washable.length || update.isPending} onClick={launder}>
+        <WashingMachine size={17} />
+        To laundry
+      </Button>
       <Button variant="primary" disabled={!items.length} onClick={() => setEditing(true)}>Change…</Button>
       {editing && <BulkSheet items={items} onClose={() => setEditing(false)} onDone={onDone} />}
     </div>

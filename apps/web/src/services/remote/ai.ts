@@ -26,6 +26,9 @@ export function createRemoteButler({ rpc }: Api, config: ServerConfig): ButlerSe
     async suggestOutfits(request, signal) {
       return (await ok(await rpc.butler.suggest.$post({ json: request }, { init: { signal } }))).json();
     },
+    async planTrip(request, signal) {
+      return (await ok(await rpc.butler['plan-trip'].$post({ json: request }, { init: { signal } }))).json();
+    },
   };
 }
 

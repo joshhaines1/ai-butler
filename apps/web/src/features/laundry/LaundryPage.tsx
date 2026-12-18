@@ -1,12 +1,16 @@
 import { Check } from 'lucide-react';
 import { Link } from 'react-router';
 import { useAction, useGarments } from '@/app/data';
-import { Art } from '@/components/Art';
+import { PhotoRow } from '@/components/PhotoRow';
 import { Photo } from '@/components/Photo';
 import { useToast } from '@/components/toast';
 import { Button, Empty, Loading, PageHeader, buttonClass } from '@/components/ui';
 import { displayName } from '@butler/domain/garments';
 import { plural } from '@/lib/format';
+import creamLinenTop from '@/images/cream-linen-top.webp';
+import denimShorts from '@/images/denim-shorts.webp';
+
+const EMPTY_PHOTOS = [creamLinenTop, denimShorts];
 
 export function LaundryPage() {
   const { data } = useGarments();
@@ -49,7 +53,7 @@ export function LaundryPage() {
           ))}
         </ul>
       ) : (
-        <Empty art={<Art pieces={[['knit', 'gray'], ['tee', 'white']]} className="h-full" />} title="Nothing in the wash" actions={<Link to="/closet" className={buttonClass()}>Open closet</Link>}>
+        <Empty art={<PhotoRow photos={EMPTY_PHOTOS} className="h-full" />} title="Nothing in the wash" actions={<Link to="/closet" className={buttonClass()}>Open closet</Link>}>
           When you wear an outfit, I’ll offer to move it here.
         </Empty>
       )}

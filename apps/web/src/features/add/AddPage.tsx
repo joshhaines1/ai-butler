@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { useAction, useDrafts } from '@/app/data';
 import { useUser } from '@/app/session';
 import { garmentMerge, useAutosave } from '@/app/useAutosave';
-import { Art } from '@/components/Art';
+import { PhotoRow } from '@/components/PhotoRow';
 import { GarmentForm } from '@/components/GarmentForm';
 import { Photo } from '@/components/Photo';
 import { PreferencePicker } from '@/components/PreferencePicker';
@@ -17,6 +17,11 @@ import { humanize } from '@butler/domain/vocab';
 import { plural } from '@/lib/format';
 import { AnalysisStatus } from './AnalysisStatus';
 import { useUploads } from './uploads';
+import blackSleevelessShirt from '@/images/black-sleeveless-shirt.webp';
+import blueSneaker from '@/images/blue-sneaker.webp';
+import rustBomberJacket from '@/images/rust-bomber-jacket.webp';
+
+const EMPTY_PHOTOS = [rustBomberJacket, blackSleevelessShirt, blueSneaker];
 
 export function AddPage() {
   const { data: drafts } = useDrafts();
@@ -133,7 +138,7 @@ function Capture({ compact, over, onCamera, onLibrary }: { compact: boolean; ove
         </>
       ) : (
         <>
-          <Art pieces={[['tee', 'olive'], ['shorts', 'beige'], ['shoe', 'orange']]} className="mx-auto mb-5 h-28 md:h-40" />
+          <PhotoRow photos={EMPTY_PHOTOS} className="mx-auto mb-5 h-28 md:h-40" />
           <div className="flex flex-wrap justify-center gap-2">
             <Button variant="primary" onClick={onCamera}>
               <Camera size={18} />

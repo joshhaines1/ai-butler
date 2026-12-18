@@ -73,7 +73,7 @@ export function createRemoteRepository({ rpc, send }: Api): DataServices {
     wears: {
       list: () => json(rpc.wears.$get()),
       record: (input) => json(rpc.wears.$post({ json: input })),
-      sendToLaundry: (id) => done(rpc.wears[':id'].laundry.$post({ param: { id } })),
+      sendToLaundry: (id, garmentIds) => done(rpc.wears[':id'].laundry.$post({ param: { id }, json: { garmentIds } })),
       undo: (id) => done(rpc.wears[':id'].$delete({ param: { id } })),
     },
 
@@ -81,6 +81,12 @@ export function createRemoteRepository({ rpc, send }: Api): DataServices {
       list: () => json(rpc.looks.$get()),
       save: (input) => json(rpc.looks.$post({ json: input })),
       remove: (id) => done(rpc.looks[':id'].$delete({ param: { id } })),
+    },
+
+    trips: {
+      list: () => json(rpc.trips.$get()),
+      save: (input) => json(rpc.trips.$post({ json: input })),
+      remove: (id) => done(rpc.trips[':id'].$delete({ param: { id } })),
     },
 
     feedback: {

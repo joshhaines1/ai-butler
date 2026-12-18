@@ -15,6 +15,7 @@
     "dev:phone": "npm run dev:phone -w @butler/web",
     "dev:api": "npm run dev -w @butler/api",
     "dev:all": "supabase start && concurrently -k -n api,web -c blue,green \"npm:dev:api\" \"npm:dev\"",
+    "dev:all-phone": "scripts/dev-phone.sh",
     "build": "npm run build -w @butler/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",

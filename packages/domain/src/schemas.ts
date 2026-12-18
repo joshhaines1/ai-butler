@@ -196,6 +196,68 @@ export const suggestResponseSchema = z.object({
 });
 export type SuggestResponse = z.infer<typeof suggestResponseSchema>;
 
+// Trips -------------------------------------------------------------------------------------
+
+export const TRIP_MAX_DAYS = 14;
+
+const day = z.iso.date();
+const shoeLimit = z.number().int().min(1).max(4);
+const outerwearLimit = z.number().int().min(0).max(3);
+
+export const tripDaySchema = z.object({
+  date: day,
+  /** How dressed up the day is, on the same 1 to 5 scale as garments. */
+  formality: rating,
+  weather: weatherSchema.nullable(),
+  garmentIds: z.array(id).max(10),
+  note: z.string().max(800),
+});
+export type TripDay = z.infer<typeof tripDaySchema>;
+
+/** What a client saves. Saving without an id makes a new trip. */
+export const tripInputSchema = z.object({
+  name: z.string().min(1).max(120),
+  destination: placeSchema.nullable(),
+  /** The user's own words about the trip, for the agent. */
+  note: z.string().max(500),
+  maxShoes: shoeLimit,
+  maxOuterwear: outerwearLimit,
+  includeLaundry: z.boolean(),
+  days: z.array(tripDaySchema).min(1).max(TRIP_MAX_DAYS),
+  packedIds: z.array(id).max(200),
+  /** What the closet lacked when the trip was last planned. */
+  missing: z.array(z.string().max(300)).max(20),
+});
+export type TripInput = z.infer<typeof tripInputSchema>;
+
+export const tripSchema = tripInputSchema.extend({ id, userId: id, createdAt: timestamp, updatedAt: timestamp });
+export type Trip = z.infer<typeof tripSchema>;
+
+export const tripRequestSchema = z.object({
+  requestId: id,
+  latitude: z.number().nullable(),
+  profile: profileSchema,
+  note: z.string().max(500),
+  maxShoes: shoeLimit,
+  maxOuterwear: outerwearLimit,
+  includeLaundry: z.boolean(),
+  days: z.array(z.object({
+    date: day,
+    formality: rating,
+    weather: weatherSchema.nullable(),
+    /** Already decided: the planner keeps these and counts their wears. */
+    fixed: z.array(id).max(10).optional(),
+  })).min(1).max(TRIP_MAX_DAYS),
+});
+export type TripRequest = z.infer<typeof tripRequestSchema>;
+
+export const tripResponseSchema = z.object({
+  days: z.array(z.object({ date: day, garmentIds: z.array(id).max(10), note: z.string().max(800) })).max(TRIP_MAX_DAYS),
+  missing: z.array(z.string().max(300)).max(20),
+  source: z.enum(['model', 'rules']),
+});
+export type TripResponse = z.infer<typeof tripResponseSchema>;
+
 /*
  * What a client may send to change a record. Unknown keys are stripped, so an ID, owner or
  * timestamp in a patch is ignored. The result of applying one is checked again with the full

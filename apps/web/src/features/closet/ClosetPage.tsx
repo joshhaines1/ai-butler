@@ -1,16 +1,21 @@
-import { Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { ArrowUpDown, Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useGarments, useWearStats } from '@/app/data';
-import { Art } from '@/components/Art';
+import { PhotoRow } from '@/components/PhotoRow';
 import { Photo } from '@/components/Photo';
 import { SampleButton } from '@/components/SampleButton';
-import { Button, Empty, IconButton, Loading, MultiField, PageHeader, Select, Sheet, buttonClass, cx, type Option } from '@/components/ui';
+import { Button, Empty, IconButton, Loading, MultiField, PageHeader, Sheet, buttonClass, cx, type Option } from '@/components/ui';
 import { plural } from '@/lib/format';
 import { categoryOptions, colorOptions, occasionOptions, preferenceOptions, seasonOptions, statusOptions } from '@/lib/options';
 import { BulkBar } from './BulkBar';
 import { FACETS, SORTS, filterCloset, readFilters, type Facet } from './filter';
 import { GarmentTile } from './GarmentTile';
+import crochetCardigan from '@/images/crochet-cardigan.webp';
+import denimJacket from '@/images/denim-jacket.webp';
+import redBlazer from '@/images/red-blazer.webp';
+
+const EMPTY_PHOTOS = [crochetCardigan, redBlazer, denimJacket];
 
 const SHEET_FACETS: [Facet, string, readonly Option<string>[]][] = [
   ['category', 'Category', categoryOptions],
@@ -74,7 +79,7 @@ export function ClosetPage() {
       <>
         <PageHeader title="Closet" />
         <Empty
-          art={<Art pieces={[['knit', 'burgundy'], ['dress', 'green'], ['jacket', 'navy']]} className="h-full" />}
+          art={<PhotoRow photos={EMPTY_PHOTOS} className="h-full" />}
           title="Your closet is empty"
           actions={
             <>
@@ -122,7 +127,7 @@ export function ClosetPage() {
             }}
           />
         </div>
-        <IconButton label={filterCount ? `Filters (${filterCount})` : 'Filters'} className="size-12 border border-line bg-surface" onClick={() => setFiltering(true)}>
+        <IconButton label={filterCount ? `Filters (${filterCount})` : 'Filters'} className="size-12 rounded-full border border-line bg-surface" onClick={() => setFiltering(true)}>
           <SlidersHorizontal size={18} />
           {filterCount > 0 && (
             <span aria-hidden className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-[11px] font-semibold text-bg tabular-nums">
@@ -130,6 +135,20 @@ export function ClosetPage() {
             </span>
           )}
         </IconButton>
+        {/* A round button, with the phone's or browser's own list of choices laid invisibly over it. */}
+        <div className="relative flex size-12 shrink-0 items-center justify-center rounded-full border border-line bg-surface hover:bg-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
+          <ArrowUpDown aria-hidden size={18} />
+          {filters.sort !== 'newest' && <span aria-hidden className="absolute -top-0.5 -right-0.5 size-3 rounded-full bg-ink" />}
+          <select
+            aria-label="Sort by"
+            title={`Sort by: ${SORTS[filters.sort]}`}
+            className="absolute inset-0 cursor-pointer appearance-none rounded-full opacity-0"
+            value={filters.sort}
+            onChange={(e) => setParam('sort', [e.target.value === 'newest' ? '' : e.target.value])}
+          >
+            {Object.entries(SORTS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </div>
       </div>
 
       <div role="group" aria-label="Category" className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 py-2 md:mx-0 md:flex-wrap md:px-0">
@@ -152,14 +171,9 @@ export function ClosetPage() {
         })}
       </div>
 
-      <div className="my-2 flex items-center justify-between gap-3">
-        <p aria-live="polite" className="text-sm text-muted">
-          {visible.length === garments.length ? plural(garments.length, 'piece') : `${visible.length} of ${plural(garments.length, 'piece')}`}
-        </p>
-        <Select aria-label="Sort by" className="w-44 min-w-0 sm:w-60" value={filters.sort} onChange={(e) => setParam('sort', [e.target.value === 'newest' ? '' : e.target.value])}>
-          {Object.entries(SORTS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </Select>
-      </div>
+      <p aria-live="polite" className="my-2 text-sm text-muted">
+        {visible.length === garments.length ? plural(garments.length, 'piece') : `${visible.length} of ${plural(garments.length, 'piece')}`}
+      </p>
 
       {visible.length ? (
         <ul aria-label="Clothes" className={cx('-mx-1 grid grid-cols-2 gap-x-1 gap-y-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6', selecting && 'select-none')}>

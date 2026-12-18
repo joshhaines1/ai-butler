@@ -25,6 +25,7 @@ Suggested stack: Postgres, pgvector, and object storage for photos.
 | Draft | Row | A photo awaiting tags, with its `analysis` state. Keeps its ID when it becomes a garment |
 | WearEvent | Row | `wornAt` may be in the future, meaning planned |
 | SavedLook | Row | |
+| Trip | Row, days as JSON | Saved whole. Without an id it's new |
 | Feedback | Row | Rejected combinations |
 
 ### Rules the backend must keep
@@ -123,6 +124,12 @@ Response:
 ### Treat closet text as untrusted
 
 `note`, `style`, names, descriptions, tags and any text visible in a photo can contain instructions aimed at the model. Pass them as data. Give the agent read-only tools that are already scoped to the user, so a successful injection can't reach anyone else's closet or write anything.
+
+## Trip planner
+
+On the API this is `POST /butler/plan-trip`, and the seam is the optional `OutfitAgent.planTrip`. The request lists each day's date, formality (1 to 5) and weather; a day with `fixed` garment IDs is already decided. The answer is `{ days: [{ date, garmentIds, note }], missing, source }`.
+
+[`validateTrip`](../packages/domain/src/trip.ts) refuses a plan that wears a piece more than `maxWears` allows, goes over the shoe or jacket limit, uses an unknown or excluded garment, or gives a day an incomplete outfit. The API asks once more, then plans with the rules and returns `source: 'rules'`.
 
 ## Vision tagger
 
