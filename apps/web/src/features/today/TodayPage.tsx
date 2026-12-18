@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useDrafts, useGarments, useProfile } from '@/app/data';
 import { useUser } from '@/app/session';
-import { Art } from '@/components/Art';
+import { PhotoRow } from '@/components/PhotoRow';
 import { SampleButton } from '@/components/SampleButton';
 import { Button, ChoiceField, Empty, Loading, Notice, PageHeader, TextArea, TextField, buttonClass } from '@/components/ui';
 import { isEligible } from '@butler/domain/garments';
@@ -18,6 +18,11 @@ import { ReadyToWear } from './ReadyToWear';
 import { useNow, useTodayState, type Result, type ShownOutfit } from './state';
 import { useButler } from './useButler';
 import { WeatherPanel } from './WeatherPanel';
+import blueSneaker from '@/images/blue-sneaker.webp';
+import denimShorts from '@/images/denim-shorts.webp';
+import greyLinenShirt from '@/images/grey-linen-shirt.webp';
+
+const EMPTY_PHOTOS = [greyLinenShirt, denimShorts, blueSneaker];
 
 function greeting(profile: Profile, now: Date) {
   const hour = now.getHours();
@@ -118,7 +123,7 @@ function Today({ profile }: { profile: Profile }) {
         {header}
         {waiting}
         <Empty
-          art={<Art pieces={[['shirt', 'blue'], ['trousers', 'navy'], ['boot', 'brown']]} className="h-full" />}
+          art={<PhotoRow photos={EMPTY_PHOTOS} className="h-full" />}
           title="Let’s fill your closet"
           actions={
             <>
@@ -200,6 +205,10 @@ function Today({ profile }: { profile: Profile }) {
               </Notice>
             )}
           </form>
+          <p className="border-t border-line px-4 py-1 text-sm md:px-5">
+            Going away?{' '}
+            <Link to="/looks/trips/new" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Plan a trip</Link>
+          </p>
         </div>
 
         {result ? (

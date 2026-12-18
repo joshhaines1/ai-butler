@@ -11,18 +11,18 @@ import { copyPatch, type CopyKey } from '@butler/domain/batch';
 import { applyEdit, displayName, emptyDetails, mergeSuggestedTags, newDraft, type Edit, type Editable } from '@butler/domain/garments';
 import { preferenceOf } from '@butler/domain/preference';
 import {
-  NO_ANALYSIS, draftSchema, feedbackSchema, garmentSchema, profileSchema, savedLookSchema, wearEventSchema,
+  NO_ANALYSIS, draftSchema, feedbackSchema, garmentSchema, profileSchema, savedLookSchema, tripSchema, wearEventSchema,
   type Color, type Details, type Draft, type DraftPatch, type Feedback, type Garment, type GarmentPatch,
-  type OutfitContext, type Profile, type WearEvent,
+  type OutfitContext, type Profile, type TripInput, type WearEvent,
 } from '@butler/domain/schemas';
 import { subcategoryDefaults } from '@butler/domain/vocab';
 import { and, arrayContained, asc, desc, eq, gt, inArray } from 'drizzle-orm';
 import type { Tx } from './db/client';
 import {
   draftFromRow, draftToRow, feedbackFromRow, garmentFromRow, garmentToRow, lookFromRow, profileFromRow, profileToRow,
-  wearFromRow,
+  tripFromRow, wearFromRow,
 } from './db/rows';
-import { drafts, feedback, garments, images, profiles, savedLooks, wearEvents } from './db/schema';
+import { drafts, feedback, garments, images, profiles, savedLooks, trips, wearEvents } from './db/schema';
 import { ApiError } from './errors';
 
 const newId = () => randomUUID();
@@ -40,7 +40,7 @@ export interface ProfileDefaults {
 }
 
 export function createRepository(tx: Tx, userId: string) {
-  const mine = <T extends typeof garments | typeof drafts | typeof wearEvents | typeof savedLooks | typeof feedback>(table: T) =>
+  const mine = <T extends typeof garments | typeof drafts | typeof wearEvents | typeof savedLooks | typeof feedback | typeof trips>(table: T) =>
     eq(table.userId, userId);
 
   async function lockGarments(ids: string[]): Promise<Garment[]> {
@@ -173,6 +173,14 @@ export function createRepository(tx: Tx, userId: string) {
         await tx.delete(wearEvents).where(and(mine(wearEvents), arrayContained(wearEvents.garmentIds, ids)));
         await tx.delete(savedLooks).where(and(mine(savedLooks), arrayContained(savedLooks.garmentIds, ids)));
         await tx.delete(feedback).where(and(mine(feedback), arrayContained(feedback.garmentIds, ids)));
+        // A trip is a plan the user made, so it stays, without the sample pieces.
+        const sampleIds = new Set(ids);
+        const real = (list: string[]) => list.filter((id) => !sampleIds.has(id));
+        for (const row of await tx.select().from(trips).where(mine(trips)).for('update')) {
+          await tx.update(trips)
+            .set({ days: row.days.map((day) => ({ ...day, garmentIds: real(day.garmentIds) })), packedIds: real(row.packedIds) })
+            .where(and(mine(trips), eq(trips.id, row.id)));
+        }
         await tx.delete(garments).where(and(mine(garments), inArray(garments.id, ids)));
         await tx.delete(images).where(and(eq(images.userId, userId), inArray(images.id, samples.map((g) => g.imageId))));
         return samples.map((g) => g.imageId);
@@ -306,12 +314,12 @@ export function createRepository(tx: Tx, userId: string) {
         return event;
       },
 
-      async sendToLaundry(eventId: string) {
+      async sendToLaundry(eventId: string, garmentIds?: string[]) {
         const event = await lockWear(eventId);
         if (!event) return;
         // Shoes and accessories rarely go in the wash after one wear.
         const moving = (await lockGarments(event.garmentIds)).filter(
-          (g) => g.status === 'available' && ['top', 'bottom', 'one_piece'].includes(g.category),
+          (g) => g.status === 'available' && ['top', 'bottom', 'one_piece'].includes(g.category) && (!garmentIds || garmentIds.includes(g.id)),
         );
         await saveGarments(moving.map((g) => ({ ...g, status: 'laundry' as const, updatedAt: now() })));
         const launderedIds = [...new Set([...event.launderedIds, ...moving.map((g) => g.id)])];
@@ -348,6 +356,30 @@ export function createRepository(tx: Tx, userId: string) {
       },
       async remove(id: string) {
         await tx.delete(savedLooks).where(and(mine(savedLooks), eq(savedLooks.id, id)));
+      },
+    },
+
+    trips: {
+      async list() {
+        const rows = await tx.select().from(trips).where(mine(trips)).orderBy(desc(trips.createdAt));
+        return rows.map(tripFromRow);
+      },
+      async save(input: TripInput & { id?: string }) {
+        let existing;
+        if (input.id) {
+          [existing] = await tx.select().from(trips).where(and(mine(trips), eq(trips.id, input.id))).for('update');
+          if (!existing) throw new ApiError(409, 'trip_gone', 'That trip no longer exists.');
+        }
+        const trip = tripSchema.parse({
+          ...input, id: existing?.id ?? newId(), userId, createdAt: existing?.createdAt.toISOString() ?? now(), updatedAt: now(),
+        });
+        const values = { ...trip, createdAt: new Date(trip.createdAt), updatedAt: new Date(trip.updatedAt) };
+        if (existing) await tx.update(trips).set(values).where(and(mine(trips), eq(trips.id, trip.id)));
+        else await tx.insert(trips).values(values);
+        return trip;
+      },
+      async remove(id: string) {
+        await tx.delete(trips).where(and(mine(trips), eq(trips.id, id)));
       },
     },
 

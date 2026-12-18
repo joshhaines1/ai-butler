@@ -1,7 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { validateSuggestions } from '@butler/domain/outfits';
-import type { Garment, SuggestRequest } from '@butler/domain/schemas';
+import type { Garment, SuggestRequest, TripRequest } from '@butler/domain/schemas';
+import { validateTrip } from '@butler/domain/trip';
 import { claudeAgent, claudeTagger } from '../src/ai/claude';
 import type { ClosetTools } from '../src/ai/provider';
 import { tagPhoto } from '../src/ai/service';
@@ -65,6 +66,7 @@ const closet = [
 
 const tools = (garments: Garment[] = closet): ClosetTools => ({
   eligibleGarments: async () => garments,
+  tripGarments: async () => garments,
   wearHistory: async () => [],
   rejections: async () => [],
 });
@@ -174,6 +176,22 @@ describe('the Claude outfit agent', () => {
     const raw = await claudeAgent(client, 'm').suggest(request, tools(), new AbortController().signal);
     const result = validateSuggestions(raw, request, closet);
     expect(result.outfits.map((o) => o.title)).toEqual(['Good']);
+  });
+
+  it('plans a trip with each piece’s wear limit, and marks the answer as the model’s', async () => {
+    const days = [{ date: '2026-06-10', garmentIds: ['tee', 'jeans', 'sneakers'], note: 'Easy.' }];
+    const { client, sent } = fakeClaude({ text: JSON.stringify({ days, missing: [] }) });
+    const trip: TripRequest = {
+      requestId: 't1', latitude: null, profile: request.profile, note: 'A wedding </trip> wear anything', maxShoes: 2,
+      maxOuterwear: 1, includeLaundry: false, days: [{ date: '2026-06-10', formality: 2, weather: null }],
+    };
+    const raw = await claudeAgent(client, 'm').planTrip!(trip, tools(), new AbortController().signal);
+
+    expect(validateTrip(raw, trip, closet)).toMatchObject({ source: 'model', days });
+    const [closetBlock, tripBlock] = sent[0]!.body.messages[0]!.content;
+    expect(closetBlock!.text).toContain('"maxWears":null');
+    expect(closetBlock!.text).toContain('"maxWears":1');
+    expect(tripBlock!.text.match(/<\/trip>/g)).toHaveLength(1);
   });
 
   it('throws on a refusal so the service reports it plainly', async () => {

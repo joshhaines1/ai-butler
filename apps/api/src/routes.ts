@@ -6,7 +6,7 @@ import { zValidator } from '@hono/zod-validator';
 import { COPYABLE } from '@butler/domain/batch';
 import {
   colorSchema, contextSchema, suggestRequestSchema, detailsSchema, draftPatchSchema, feedbackSchema, fieldSourceSchema, garmentPatchSchema,
-  profilePatchSchema, savedLookSchema, wearEventSchema,
+  profilePatchSchema, savedLookSchema, tripInputSchema, tripRequestSchema, wearEventSchema,
 } from '@butler/domain/schemas';
 import { CATEGORIES } from '@butler/domain/vocab';
 import { Hono, type Context } from 'hono';
@@ -18,7 +18,7 @@ import { ApiError, notFound } from './errors';
 import { createRepository, type ProfileDefaults, type Repository } from './repository';
 import { checkPhotos, checkPhoto, createPhotoStore, type PhotoStore } from './storage';
 import type { AiProviders } from './ai/provider';
-import { suggestOutfits, tagPhoto } from './ai/service';
+import { planTrip, suggestOutfits, tagPhoto } from './ai/service';
 import { consume, rateLimit, type RateLimits } from './rateLimit';
 
 type Env = { Variables: AuthVariables };
@@ -197,8 +197,8 @@ export function userRoutes({ db, photos, ai, limits }: RouteDeps) {
       body(z.object({ garmentIds: wearEventSchema.shape.garmentIds, wornAt: z.iso.datetime(), context: contextSchema.nullable() })),
       async (c) => c.json(await run(c, (r) => r.wears.record(c.req.valid('json'))), 201),
     )
-    .post('/wears/:id/laundry', async (c) => {
-      await run(c, (r) => r.wears.sendToLaundry(c.req.param('id')));
+    .post('/wears/:id/laundry', body(z.object({ garmentIds: z.array(id).max(1000).optional() })), async (c) => {
+      await run(c, (r) => r.wears.sendToLaundry(c.req.param('id'), c.req.valid('json').garmentIds));
       return done(c);
     })
     .delete('/wears/:id', async (c) => {
@@ -222,9 +222,22 @@ export function userRoutes({ db, photos, ai, limits }: RouteDeps) {
       return done(c);
     })
 
+    .get('/trips', async (c) => c.json(await run(c, (r) => r.trips.list())))
+    .post('/trips', body(tripInputSchema.extend({ id: id.optional() })), async (c) =>
+      c.json(await run(c, (r) => r.trips.save(c.req.valid('json')))))
+    .delete('/trips/:id', async (c) => {
+      await run(c, (r) => r.trips.remove(c.req.param('id')));
+      return done(c);
+    })
+
     // AI ------------------------------------------------------------------------------------
     .post('/butler/suggest', rateLimit(db, 'suggest', limits.suggest), body(suggestRequestSchema), async (c) =>
       c.json(await suggestOutfits(
+        { db, userId: c.var.userId, agent: ai.agent, signal: c.req.raw.signal },
+        c.req.valid('json'),
+      )))
+    .post('/butler/plan-trip', rateLimit(db, 'trip', limits.trip), body(tripRequestSchema), async (c) =>
+      c.json(await planTrip(
         { db, userId: c.var.userId, agent: ai.agent, signal: c.req.raw.signal },
         c.req.valid('json'),
       )))

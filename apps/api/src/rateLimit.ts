@@ -13,6 +13,8 @@ export interface Limit {
 export interface RateLimits {
   /** Outfit suggestions. */
   suggest: Limit[];
+  /** Trip plans, each a bigger request than a day's suggestions. */
+  trip: Limit[];
   /** Photo tagging. A batch of photos runs three at a time, so this allows for a big upload. */
   tag: Limit[];
 }
@@ -23,6 +25,7 @@ export interface RateLimits {
  */
 export const DEFAULT_LIMITS: RateLimits = {
   suggest: [{ max: 10, windowSeconds: 60 }, { max: 50, windowSeconds: 86_400 }],
+  trip: [{ max: 3, windowSeconds: 60 }, { max: 10, windowSeconds: 86_400 }],
   tag: [{ max: 40, windowSeconds: 60 }, { max: 1000, windowSeconds: 86_400 }],
 };
 

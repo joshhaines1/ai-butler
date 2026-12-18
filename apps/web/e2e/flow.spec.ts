@@ -146,6 +146,19 @@ test('dress me, swap, save, wear, laundry, undo', async ({ page }) => {
   await expect(page.getByText('Nothing in the wash')).toBeVisible();
 });
 
+test('send selected clothes to the laundry, and undo', async ({ page }) => {
+  await startWithSamples(page);
+  await go(page, 'Closet');
+  await page.getByRole('button', { name: 'Select', exact: true }).click();
+  await page.getByRole('button', { name: 'Select all' }).click();
+  await page.getByRole('button', { name: 'To laundry' }).click();
+  await expect(page.getByText(/pieces moved to laundry/)).toBeVisible();
+  await go(page, 'Laundry');
+  await expect(page.getByRole('list', { name: 'In the wash' }).getByRole('listitem')).toHaveCount(32);
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(page.getByText('Nothing in the wash')).toBeVisible();
+});
+
 test('reject, undo, show others, then all clean', async ({ page }) => {
   await startWithSamples(page);
   await page.getByRole('button', { name: 'Dress me' }).click();
@@ -163,8 +176,12 @@ test('reject, undo, show others, then all clean', async ({ page }) => {
   await expect.poll(async () => (await names()).filter((n) => shown.includes(n)).length).toBe(0);
 
   await cards.first().getByRole('button', { name: 'Wear this' }).click();
+  const pieces = page.getByRole('dialog').getByRole('checkbox');
+  await pieces.first().uncheck();
+  const washable = await pieces.count();
   await page.getByRole('button', { name: 'Move to laundry' }).click();
   await go(page, 'Laundry');
+  await expect(page.getByRole('list', { name: 'In the wash' }).getByRole('listitem')).toHaveCount(washable - 1);
   await page.getByRole('button', { name: 'All clean' }).click();
   await expect(page.getByText('Nothing in the wash')).toBeVisible();
 });

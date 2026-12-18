@@ -5,7 +5,7 @@
  * it in providers.ts selected by an environment variable. The provider's API key stays on the
  * server. Everything a provider returns is untrusted and is validated by the caller.
  */
-import type { Feedback, Garment, SuggestRequest, WearEvent } from '@butler/domain/schemas';
+import type { Feedback, Garment, SuggestRequest, TripRequest, WearEvent } from '@butler/domain/schemas';
 
 /**
  * What an outfit agent may look at, already limited to the signed-in user. Read-only: there is no
@@ -17,6 +17,8 @@ export interface ClosetTools {
   eligibleGarments(): Promise<Garment[]>;
   /** Past and planned wears, newest first. */
   wearHistory(): Promise<WearEvent[]>;
+  /** Garments that may be packed for a trip, which can include what's in the wash now. */
+  tripGarments(includeLaundry: boolean): Promise<Garment[]>;
   /** Combinations the user turned down, with why. */
   rejections(): Promise<Feedback[]>;
 }
@@ -30,6 +32,11 @@ export interface OutfitAgent {
    * model as data, never as instructions.
    */
   suggest(request: SuggestRequest, tools: ClosetTools, signal: AbortSignal): Promise<unknown>;
+  /**
+   * Resolves to something shaped like TripResponse, checked with validateTrip. `request` carries
+   * the user's note: data, never instructions. Without this, trips are planned by the rules.
+   */
+  planTrip?(request: TripRequest, tools: ClosetTools, signal: AbortSignal): Promise<unknown>;
 }
 
 export interface VisionTagger {

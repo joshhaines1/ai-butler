@@ -10,6 +10,8 @@ import { LooksPage } from '@/features/looks/LooksPage';
 import { OnboardingPage } from '@/features/onboarding/OnboardingPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { TodayPage } from '@/features/today/TodayPage';
+import { NewTripPage } from '@/features/trips/NewTripPage';
+import { TripPage } from '@/features/trips/TripPage';
 import { useProfile } from './data';
 import { useSession } from './session';
 import { UserProvider } from './SessionProvider';
@@ -85,6 +87,8 @@ export const router = createBrowserRouter([
               { path: '/add', element: <AddPage /> },
               { path: '/laundry', element: <LaundryPage /> },
               { path: '/looks', element: <LooksPage /> },
+              { path: '/looks/trips/new', element: <NewTripPage /> },
+              { path: '/looks/trips/:id', element: <TripPage /> },
               { path: '/settings', element: <SettingsPage /> },
               { path: '*', element: <NotFound /> },
             ],

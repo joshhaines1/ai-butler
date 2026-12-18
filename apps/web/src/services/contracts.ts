@@ -2,7 +2,7 @@ import type { CopyKey } from '@butler/domain/batch';
 import type { Editable } from '@butler/domain/garments';
 import type {
   Color, Details, Draft, DraftPatch, Feedback, Garment, GarmentPatch, OutfitContext, Place,
-  Profile, SavedLook, SuggestRequest, WearEvent, Weather,
+  Profile, SavedLook, SuggestRequest, Trip, TripInput, TripRequest, WearEvent, Weather,
 } from '@butler/domain/schemas';
 
 export interface User {
@@ -73,13 +73,22 @@ export interface ImageService {
 export interface WearService {
   list(): Promise<WearEvent[]>;
   record(input: { garmentIds: string[]; wornAt: string; context: OutfitContext | null }): Promise<WearEvent>;
-  sendToLaundry(eventId: string): Promise<void>;
+  /** Moves the tops, bottoms and one-pieces of a wear: all of them, or only those in `garmentIds`. */
+  sendToLaundry(eventId: string, garmentIds?: string[]): Promise<void>;
   undo(eventId: string): Promise<void>;
 }
 
 export interface LookService {
   list(): Promise<SavedLook[]>;
   save(input: { garmentIds: string[]; name: string }): Promise<SavedLook>;
+  remove(id: string): Promise<void>;
+}
+
+export interface TripService {
+  /** Newest first. */
+  list(): Promise<Trip[]>;
+  /** With an id, replaces that trip. Without one, makes a new trip. */
+  save(input: TripInput & { id?: string }): Promise<Trip>;
   remove(id: string): Promise<void>;
 }
 
@@ -93,6 +102,8 @@ export interface ButlerService {
   readonly isDemo: boolean;
   /** Deliberately unknown: validate with validateSuggestions before use. */
   suggestOutfits(request: SuggestRequest, signal?: AbortSignal): Promise<unknown>;
+  /** Deliberately unknown too: validate with validateTrip before use. */
+  planTrip(request: TripRequest, signal?: AbortSignal): Promise<unknown>;
 }
 
 export interface TaggerService {
@@ -119,6 +130,7 @@ export interface UserServices {
   wears: WearService;
   looks: LookService;
   feedback: FeedbackService;
+  trips: TripService;
   butler: ButlerService;
   tagger: TaggerService;
   /** Only where the closet lives in the browser, for moving it between browsers. */

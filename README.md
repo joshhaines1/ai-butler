@@ -2,6 +2,8 @@
 
 A responsive web app that keeps a photographed closet and suggests outfits for the occasion, weather, date and time.
 
+It also packs for trips (Looks → Trips): an outfit for each day at the formality you choose, and a packing list. Nothing is washed on a trip, so shirts are worn once, while jackets and shoes repeat ([the limits](packages/domain/src/trip.ts)).
+
 The backend is being built (see [docs/backend-contract.md](docs/backend-contract.md)). The app runs in one of three modes, chosen by environment variables in `apps/web`:
 
 | Mode | Set | Accounts | Closet and photos |
@@ -114,7 +116,9 @@ Garment names, notes and hints reach the model inside tagged blocks that it is t
 
 The API also sets time limits, gives plain error messages, and tells the app what's switched on through `GET /config`. Another provider is one more file next to `claude.ts`, named in [providers.ts](apps/api/src/ai/providers.ts).
 
-Both AI routes are rate limited per user, by default to 10 suggestions a minute and 50 a day, and 40 tagged photos a minute and 1,000 a day. At the default models, that caps one account at about $2.50 a day. A refused request never reaches the model. The counters are in Postgres, so the limits hold across every API instance. Change them with `BUTLER_RATE_SUGGEST` and `BUTLER_RATE_TAG`, written like `10/minute,50/day`. If a big upload hits the per-minute limit, its photos wait and continue. If a daily limit is reached, they're marked for manual tagging.
+Trip plans use the same model as outfit suggestions, limited to 3 a minute and 10 a day (`BUTLER_RATE_TRIP`). I estimate one at $0.05–0.10, but it hasn't been measured. If the model fails or breaks a rewear limit twice, the built-in rules plan the trip and the app says so.
+
+The AI routes are rate limited per user, by default to 10 suggestions a minute and 50 a day, and 40 tagged photos a minute and 1,000 a day. At the default models, suggestions and tagging cap one account at about $2.50 a day, and trips at about another $1. A refused request never reaches the model. The counters are in Postgres, so the limits hold across every API instance. Change them with `BUTLER_RATE_SUGGEST` and `BUTLER_RATE_TAG`, written like `10/minute,50/day`. If a big upload hits the per-minute limit, its photos wait and continue. If a daily limit is reached, they're marked for manual tagging.
 
 `BUTLER_TAGGER=fake` is a scripted stand-in for browser tests. It only starts with `BUTLER_ALLOW_FAKE_AI=true`. CI uses the rules and the fake, so it needs no key and spends nothing.
 

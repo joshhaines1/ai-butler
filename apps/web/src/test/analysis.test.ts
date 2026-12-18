@@ -204,6 +204,7 @@ describe('closets saved before this change', () => {
     await api.drafts.update(['d'], { category: 'top', fieldSource: { category: 'user' } });
     await api.drafts.commit('d');
     expect(await api.closet.list()).toHaveLength(2);
-    expect(db.verno).toBe(1);
+    // Version 2 only added the trips table. Old records are still read as they are, not rewritten.
+    expect(db.verno).toBe(2);
   });
 });

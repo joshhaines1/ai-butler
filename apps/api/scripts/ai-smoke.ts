@@ -95,7 +95,7 @@ log(`\nAsking ${agentModel} for outfits (12-garment closet, 5°C feels-like, rai
 const started = Date.now();
 const raw = await claudeAgent(client, agentModel).suggest(
   request,
-  { eligibleGarments: async () => closet, wearHistory: async () => [], rejections: async () => [] },
+  { eligibleGarments: async () => closet, tripGarments: async () => closet, wearHistory: async () => [], rejections: async () => [] },
   signal(),
 );
 log(`  ${Date.now() - started} ms`);

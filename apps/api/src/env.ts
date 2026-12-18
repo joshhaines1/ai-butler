@@ -19,6 +19,7 @@ const schema = z.object({
   BUTLER_ALLOW_FAKE_AI: z.stringbool().default(false),
   /** Per user, like "10/minute,50/day". Defaults in src/rateLimit.ts. */
   BUTLER_RATE_SUGGEST: z.string().optional().transform((v) => (v ? parseLimits(v) : undefined)),
+  BUTLER_RATE_TRIP: z.string().optional().transform((v) => (v ? parseLimits(v) : undefined)),
   BUTLER_RATE_TAG: z.string().optional().transform((v) => (v ? parseLimits(v) : undefined)),
   BUTLER_FAKE_TAGGER_DELAY_MS: z.coerce.number().int().min(0).max(60_000).default(1500),
   WEB_ORIGINS: z

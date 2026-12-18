@@ -1,13 +1,16 @@
 import { readTagResult } from '@butler/domain/analysis';
 import { isEligible } from '@butler/domain/garments';
 import { InvalidAgentResponse, validateSuggestions } from '@butler/domain/outfits';
-import type { Garment, SuggestRequest, SuggestResponse } from '@butler/domain/schemas';
+import type { Garment, SuggestRequest, SuggestResponse, TripRequest, TripResponse } from '@butler/domain/schemas';
+import { planTrip as planByRules, usableForTrip, validateTrip } from '@butler/domain/trip';
 import { withUser, type Database } from '../db/client';
 import { ApiError } from '../errors';
 import { createRepository } from '../repository';
 import type { ClosetTools, OutfitAgent, VisionTagger } from './provider';
 
 const AGENT_TIMEOUT_MS = 45_000;
+/** A whole trip is a bigger answer than one day's outfits. */
+const TRIP_TIMEOUT_MS = 90_000;
 const TAGGER_TIMEOUT_MS = 30_000;
 
 /**
@@ -25,6 +28,7 @@ function closetTools(db: Database, userId: string): ClosetTools & { allGarments(
   return {
     allGarments,
     eligibleGarments: async () => (await allGarments()).filter(isEligible),
+    tripGarments: async (includeLaundry) => (await allGarments()).filter((g) => usableForTrip(g, includeLaundry)),
     wearHistory: once(() => read((r) => r.wears.list())),
     rejections: once(() => read((r) => r.feedback.list())),
   };
@@ -71,6 +75,34 @@ export async function suggestOutfits(
       if (attempt >= 1) throw new ApiError(502, 'invalid_agent_response', error.message);
     }
   }
+}
+
+/**
+ * Plans a trip with the agent and checks it against the closet and the rewear rules. If the agent
+ * fails or breaks a rule twice, the built-in rules plan it instead, and the answer says so.
+ */
+export async function planTrip(
+  options: { db: Database; userId: string; agent: OutfitAgent; signal: AbortSignal },
+  clientRequest: TripRequest,
+): Promise<TripResponse> {
+  const { db, userId, agent, signal } = options;
+  const tools = closetTools(db, userId);
+  const profile = await withUser(db, userId, (tx) => createRepository(tx, userId).profile.get({ name: '', units: clientRequest.profile.units }));
+  const request: TripRequest = { ...clientRequest, profile };
+  const garments = await tools.allGarments();
+
+  for (let attempt = 0; agent.planTrip && attempt < 2; attempt++) {
+    try {
+      const raw = await callProvider(TRIP_TIMEOUT_MS, signal, 'The butler', (s) => agent.planTrip!(request, tools, s));
+      return validateTrip(raw, request, garments);
+    } catch (error) {
+      if (signal.aborted) throw error;
+      // A rule-breaking answer is worth one more try. A failed call isn't worth another wait.
+      if (!(error instanceof InvalidAgentResponse)) break;
+      console.error('The trip plan broke a rule', { attempt });
+    }
+  }
+  return planByRules(garments, request);
 }
 
 /** Runs the tagger and keeps only what readTagResult accepts. */

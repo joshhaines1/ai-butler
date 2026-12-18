@@ -22,6 +22,7 @@ export const useGarments = () => useUserQuery('garments', (api) => api.closet.li
 export const useDrafts = () => useUserQuery('drafts', (api) => api.drafts.list());
 export const useWears = () => useUserQuery('wears', (api) => api.wears.list());
 export const useLooks = () => useUserQuery('looks', (api) => api.looks.list());
+export const useTrips = () => useUserQuery('trips', (api) => api.trips.list());
 export const useFeedback = () => useUserQuery('feedback', (api) => api.feedback.list());
 
 export function useGarmentMap() {

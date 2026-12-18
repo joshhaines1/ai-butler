@@ -2,19 +2,30 @@ import { RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAction, useGarmentMap, useGarments, useLooks, useWears } from '@/app/data';
-import { Art } from '@/components/Art';
 import { OutfitPhotos } from '@/components/OutfitPhotos';
+import { PhotoRow } from '@/components/PhotoRow';
 import { useToast } from '@/components/toast';
 import { Button, Choice, Confirm, Empty, Loading, PageHeader, buttonClass } from '@/components/ui';
 import { isEligible } from '@butler/domain/garments';
 import type { WearEvent } from '@butler/domain/schemas';
 import { humanize } from '@butler/domain/vocab';
+import blueSneaker from '@/images/blue-sneaker.webp';
+import creamFringePoncho from '@/images/cream-fringe-poncho.webp';
+import crochetCardigan from '@/images/crochet-cardigan.webp';
+import denimJacket from '@/images/denim-jacket.webp';
+import greyLinenShirt from '@/images/grey-linen-shirt.webp';
+import redBlazer from '@/images/red-blazer.webp';
 import { longDate, shortTime } from '@/lib/format';
+import { TripsList } from '@/features/trips/TripsList';
 import { useWearing } from './wearing';
+
+const SAVED_PHOTOS = [redBlazer, greyLinenShirt, blueSneaker];
+const HISTORY_PHOTOS = [denimJacket, creamFringePoncho, crochetCardigan];
 
 export function LooksPage() {
   const [params, setParams] = useSearchParams();
-  const view = params.get('view') === 'history' ? 'history' : 'saved';
+  const asked = params.get('view');
+  const view = asked === 'history' || asked === 'trips' ? asked : 'saved';
   return (
     <>
       <PageHeader title="Looks" />
@@ -23,12 +34,12 @@ export function LooksPage() {
           segmented
           hideLabel
           label="Show"
-          options={[{ value: 'saved', label: 'Saved' }, { value: 'history', label: 'History' }]}
+          options={[{ value: 'saved', label: 'Saved' }, { value: 'history', label: 'History' }, { value: 'trips', label: 'Trips' }]}
           value={view}
-          onChange={(next) => setParams(next === 'history' ? { view: next } : {}, { replace: true })}
+          onChange={(next) => setParams(next === 'saved' ? {} : { view: next }, { replace: true })}
         />
       </div>
-      {view === 'saved' ? <Saved /> : <WearHistory />}
+      {view === 'saved' ? <Saved /> : view === 'history' ? <WearHistory /> : <TripsList />}
     </>
   );
 }
@@ -59,7 +70,7 @@ function Saved() {
   if (!looks || !closet) return <Loading />;
   if (!looks.length) {
     return (
-      <Empty art={<Art pieces={[['suit', 'navy'], ['tie', 'burgundy'], ['loafer', 'brown']]} className="h-full" />} title="No saved looks yet" actions={<Link to="/" className={buttonClass()}>Get outfit ideas</Link>}>
+      <Empty art={<PhotoRow photos={SAVED_PHOTOS} className="h-full" />} title="No saved looks yet" actions={<Link to="/" className={buttonClass()}>Get outfit ideas</Link>}>
         Tap Save on an outfit you like and it’ll wait for you here.
       </Empty>
     );
@@ -105,7 +116,7 @@ function WearHistory() {
   if (!events || !closet) return <Loading />;
   if (!events.length) {
     return (
-      <Empty art={<Art pieces={[['coat', 'brown'], ['scarf', 'gray'], ['boot', 'brown']]} className="h-full" />} title="No history yet" actions={<Link to="/" className={buttonClass()}>Get dressed</Link>}>
+      <Empty art={<PhotoRow photos={HISTORY_PHOTOS} className="h-full" />} title="No history yet" actions={<Link to="/" className={buttonClass()}>Get dressed</Link>}>
         What you wear is logged here, so your butler can avoid repeats.
       </Empty>
     );

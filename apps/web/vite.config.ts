@@ -17,7 +17,7 @@ export default defineConfig({
         id: '/',
         name: 'AI Butler',
         short_name: 'Butler',
-        description: 'Dressed for the day, from what you already own.',
+        description: 'Dress well. Think less.',
         display: 'standalone',
         start_url: '/',
         theme_color: '#f4efe6',

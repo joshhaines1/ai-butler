@@ -1,7 +1,7 @@
 import type { EntityTable } from 'dexie';
 import { z } from 'zod';
 import {
-  draftSchema, feedbackSchema, garmentSchema, profileSchema, savedLookSchema, wearEventSchema,
+  draftSchema, feedbackSchema, garmentSchema, profileSchema, savedLookSchema, tripSchema, wearEventSchema,
 } from '@butler/domain/schemas';
 import type { BackupService } from '../contracts';
 import type { ButlerDB } from './db';
@@ -22,6 +22,7 @@ const recordSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('wear'), data: wearEventSchema }),
   z.object({ kind: z.literal('look'), data: savedLookSchema }),
   z.object({ kind: z.literal('feedback'), data: feedbackSchema }),
+  z.object({ kind: z.literal('trip'), data: tripSchema }),
   z.object({
     kind: z.literal('image'),
     data: z.object({
@@ -80,7 +81,7 @@ export function createBackup(db: ButlerDB, userId: string): BackupService {
 
       const tables = [
         ['garment', db.garments], ['draft', db.drafts], ['wear', db.wears],
-        ['look', db.looks], ['feedback', db.feedback],
+        ['look', db.looks], ['feedback', db.feedback], ['trip', db.trips],
       ] as const;
       for (const [kind, table] of tables) {
         for (const data of await table.where('userId').equals(userId).toArray()) write({ kind, data });
@@ -119,14 +120,14 @@ export function createBackup(db: ButlerDB, userId: string): BackupService {
         throw new Error("That file isn't a complete AI Butler export. Nothing was changed.");
       }
 
-      const tables = [db.profiles, db.garments, db.drafts, db.images, db.wears, db.looks, db.feedback];
+      const tables = [db.profiles, db.garments, db.drafts, db.images, db.wears, db.looks, db.feedback, db.trips];
       return db.transaction('rw', tables, async () => {
         // Keep IDs so importing twice, or back and forth between devices, merges instead of
         // duplicating. Only re-key what collides with another profile in this browser.
         const ids = new Map<string, string>();
         const tableFor = {
           garment: db.garments, draft: db.drafts, image: db.images,
-          wear: db.wears, look: db.looks, feedback: db.feedback,
+          wear: db.wears, look: db.looks, feedback: db.feedback, trip: db.trips,
         };
         for (const record of records) {
           if (record.kind === 'profile') continue;
@@ -190,6 +191,15 @@ export function createBackup(db: ButlerDB, userId: string): BackupService {
             case 'look':
               await db.looks.put({ ...record.data, id: key(record.data.id), userId, garmentIds: keys(record.data.garmentIds) });
               break;
+            case 'trip': {
+              const { data } = record;
+              await db.trips.put({
+                ...data, id: key(data.id), userId,
+                days: data.days.map((day) => ({ ...day, garmentIds: keys(day.garmentIds) })),
+                packedIds: keys(data.packedIds),
+              });
+              break;
+            }
             case 'feedback':
               await db.feedback.put({ ...record.data, id: key(record.data.id), userId, garmentIds: keys(record.data.garmentIds) });
               break;

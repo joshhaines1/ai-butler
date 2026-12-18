@@ -73,7 +73,7 @@ describe('on the AI routes', () => {
 
   it('limits suggestions per user, before the agent runs', async () => {
     const agent: OutfitAgent = { kind: 'model', suggest: vi.fn(rulesAgent.suggest) };
-    const { app, close } = testApp({ agent, tagger: null }, { suggest: [{ max: 2, windowSeconds: 3600 }], tag: [] });
+    const { app, close } = testApp({ agent, tagger: null }, { suggest: [{ max: 2, windowSeconds: 3600 }], tag: [], trip: [] });
     expect((await suggest(app, alice)).status).toBe(200);
     expect((await suggest(app, alice)).status).toBe(200);
     const refused = await suggest(app, alice);
@@ -88,7 +88,7 @@ describe('on the AI routes', () => {
 
   it('limits tagging, but not when no tagger is connected', async () => {
     const tagger: VisionTagger = { tag: vi.fn(async () => ({ details: {} })) };
-    const limits = { suggest: [], tag: [{ max: 1, windowSeconds: 3600 }] };
+    const limits = { suggest: [], trip: [], tag: [{ max: 1, windowSeconds: 3600 }] };
     const tag = (app: ReturnType<typeof testApp>['app']) => {
       const form = new FormData();
       form.set('image', jpeg(), 'p.jpg');

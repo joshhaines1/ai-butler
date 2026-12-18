@@ -1,9 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useSession } from '@/app/session';
-import { Art, type Piece } from '@/components/Art';
 import { Brand } from '@/components/Brand';
 import { Button, Notice, TextField } from '@/components/ui';
+import blueSneaker from '@/images/blue-sneaker.webp';
+import crochetCardigan from '@/images/crochet-cardigan.webp';
+import denimShorts from '@/images/denim-shorts.webp';
+import greyLinenShirt from '@/images/grey-linen-shirt.webp';
+import redBlazer from '@/images/red-blazer.webp';
+import rustBomberJacket from '@/images/rust-bomber-jacket.webp';
 import { friendlyError } from '@/lib/errors';
 import { services } from '@/services';
 
@@ -12,7 +17,8 @@ const COPY = {
   up: { title: 'Create your profile', action: 'Create profile', prompt: 'Already have a profile?', other: 'Sign in', to: '/sign-in' },
 };
 
-const OUTFIT: readonly Piece[] = [['jacket', 'olive'], ['knit', 'cream'], ['trousers', 'navy'], ['boot', 'brown'], ['scarf', 'burgundy'], ['shirt', 'blue']];
+// Phones show only the first four.
+const PHOTOS = [rustBomberJacket, denimShorts, blueSneaker, crochetCardigan, greyLinenShirt, redBlazer];
 
 export function AuthPage({ mode }: { mode: 'in' | 'up' }) {
   const session = useSession();
@@ -43,16 +49,13 @@ export function AuthPage({ mode }: { mode: 'in' | 'up' }) {
     <main className="grid min-h-dvh content-start md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:content-stretch">
       <div className="flex flex-col gap-4 bg-board px-6 pt-[calc(16px+env(safe-area-inset-top))] pb-5 md:gap-8 md:p-12">
         <Brand />
-        <Art pieces={OUTFIT.slice(0, 4)} className="h-20 md:hidden" />
-        <div aria-hidden className="mt-auto hidden w-full max-w-lg grid-cols-3 gap-2 self-center md:grid">
-          {OUTFIT.map((piece) => (
-            <span key={piece.join()} className="rounded-xl bg-surface p-2">
-              <Art pieces={[piece]} className="h-[min(19dvh,180px)]" />
-            </span>
+        <div aria-hidden className="grid w-full max-w-lg grid-cols-4 gap-2 self-center md:mt-auto md:grid-cols-3">
+          {PHOTOS.map((photo, index) => (
+            <img key={photo} src={photo} alt="" className={`aspect-square w-full rounded-xl object-cover ${index < 4 ? '' : 'max-md:hidden'}`} />
           ))}
         </div>
         <p className="max-w-lg text-[22px] md:mb-auto md:w-full md:self-center leading-tight font-semibold tracking-[-0.02em] md:text-[32px] lg:text-[40px]">
-          Dressed for the day, from what you already own.
+          Dress well. Think less.
         </p>
       </div>
 

@@ -12,8 +12,10 @@ import {
 
 type Season = (typeof SEASONS)[number];
 
-interface Scene {
-  request: SuggestRequest;
+export interface Scene {
+  request: Pick<SuggestRequest, 'profile'> & { occasion: Occasion | null };
+  /** The formality to dress for, 1 to 5. */
+  formality: number;
   stats: Map<string, WearStats>;
   when: Date;
   /** Feels-like, shifted for people who run hot or cold. */
@@ -34,11 +36,16 @@ function seasonOf(localDateTime: string, latitude: number | null): Season {
   return ({ winter: 'summer', spring: 'fall', summer: 'winter', fall: 'spring' } as const)[north];
 }
 
-function readScene(request: SuggestRequest, events: WearEvent[]): Scene {
+export function readScene(
+  request: Pick<SuggestRequest, 'profile' | 'weather' | 'localDateTime' | 'latitude'> & { occasion: Occasion | null },
+  events: WearEvent[],
+  formality = OCCASION_FORMALITY[request.occasion ?? 'everyday'],
+): Scene {
   const { weather, profile } = request;
   const shift = { runs_cold: -3, neutral: 0, runs_hot: 3 }[profile.temperatureTendency];
   return {
     request,
+    formality,
     stats: wearStats(events),
     when: new Date(request.localDateTime),
     temperature: weather ? weather.feelsLikeC + shift : null,
@@ -53,14 +60,14 @@ function idealWarmth(category: Category, temperature: number) {
   return category === 'bottom' || category === 'footwear' ? Math.min(base, 3.2) : base;
 }
 
-function scoreItem(g: Garment, scene: Scene) {
+export function scoreItem(g: Garment, scene: Scene) {
   const { request, temperature, wet, season, stats, when } = scene;
   const { occasion, profile } = request;
   const type = g.subcategory ?? '';
 
   let score = g.preference.weight * 4;
-  score -= Math.abs(g.formality - OCCASION_FORMALITY[occasion]) * 1.7;
-  if (g.occasions.length) score += g.occasions.includes(occasion) ? 1.5 : -1.5;
+  score -= Math.abs(g.formality - scene.formality) * 1.7;
+  if (occasion && g.occasions.length) score += g.occasions.includes(occasion) ? 1.5 : -1.5;
   if (occasion === 'active') score += ACTIVE.has(type) ? 3 : -2;
 
   if (temperature !== null) {
@@ -89,7 +96,7 @@ function scoreItem(g: Garment, scene: Scene) {
   return g.pinned ? score + 100 : score;
 }
 
-function harmony(items: Garment[]) {
+export function harmony(items: Garment[]) {
   const main = items.filter((g) => g.category !== 'accessory');
   const families = main.flatMap((g) => g.colors.slice(0, 1).map((c) => c.family));
   const accents = new Set(families.filter((family) => !NEUTRALS.has(family)));
@@ -117,7 +124,7 @@ function explain(items: Garment[], scene: Scene) {
   const colors = items.filter((g) => g.category !== 'accessory').flatMap((g) => g.colors.slice(0, 1));
   if (colors.length && colors.every((c) => NEUTRALS.has(c.family))) points.push('easy neutral colors');
 
-  const start = `Picked for ${humanize(request.occasion).toLowerCase()}`;
+  const start = `Picked for ${humanize(request.occasion ?? 'everyday').toLowerCase()}`;
   if (!points.length) return `${start}.`;
   const joined = points.length > 1 ? `${points.slice(0, -1).join(', ')} and ${points.at(-1)}` : points[0];
   return `${start}, with ${joined}.`;

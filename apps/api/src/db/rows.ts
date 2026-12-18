@@ -5,10 +5,10 @@
  */
 import { preferenceOf } from '@butler/domain/preference';
 import {
-  draftSchema, feedbackSchema, garmentSchema, profileSchema, savedLookSchema, wearEventSchema,
-  type Details, type Draft, type Feedback, type Garment, type Profile, type SavedLook, type WearEvent,
+  draftSchema, feedbackSchema, garmentSchema, profileSchema, savedLookSchema, tripSchema, wearEventSchema,
+  type Details, type Draft, type Feedback, type Garment, type Profile, type SavedLook, type Trip, type WearEvent,
 } from '@butler/domain/schemas';
-import type { drafts, feedback, garments, profiles, savedLooks, wearEvents } from './schema';
+import type { drafts, feedback, garments, profiles, savedLooks, wearEvents, trips } from './schema';
 
 type GarmentRow = typeof garments.$inferSelect;
 type DraftRow = typeof drafts.$inferSelect;
@@ -82,3 +82,6 @@ export const lookFromRow = (row: typeof savedLooks.$inferSelect): SavedLook =>
 
 export const feedbackFromRow = (row: typeof feedback.$inferSelect): Feedback =>
   feedbackSchema.parse({ ...row, createdAt: iso(row.createdAt) });
+
+export const tripFromRow = (row: typeof trips.$inferSelect): Trip =>
+  tripSchema.parse({ ...row, createdAt: iso(row.createdAt), updatedAt: iso(row.updatedAt) });
