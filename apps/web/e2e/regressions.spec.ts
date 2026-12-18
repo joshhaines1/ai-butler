@@ -39,11 +39,16 @@ test('a toast never covers the action bar', async ({ page }) => {
   await page.getByRole('button', { name: 'Dress me' }).click();
   await page.getByRole('article').first().getByRole('button', { name: 'Wear this' }).click();
   await page.getByRole('button', { name: 'Move to laundry' }).click();
-  await expect(page.getByText('Logged, and moved to laundry.')).toBeVisible();
+  const message = page.getByText('Logged, and moved to laundry.');
+  await expect(message).toBeVisible();
+  // Measured now: the toast is fixed in place, and may be gone by the time the bar appears.
+  const toast = (await message.boundingBox())!;
   await go(page, 'Closet');
   await page.getByRole('button', { name: 'Select', exact: true }).click();
   await page.getByRole('button', { name: 'Select all' }).click();
-  await page.getByRole('button', { name: 'Change…' }).click({ timeout: 2000 });
+  const change = page.getByRole('button', { name: 'Change…' });
+  expect((await change.boundingBox())!.y).toBeGreaterThan(toast.y + toast.height);
+  await change.click();
 });
 
 test('light is the default, even on a dark device, and dark can still be chosen', async ({ page }) => {

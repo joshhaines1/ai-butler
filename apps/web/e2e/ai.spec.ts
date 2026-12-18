@@ -96,11 +96,12 @@ test('3. correcting the type keeps the AI’s ratings', async ({ page }) => {
 });
 
 test('4. every photo shows during analysis, three run at a time', async ({ page }) => {
-  await begin(page, { delay: 4000 });
+  await begin(page, { hold: true });
   await upload(page, GREEN, NAVY, GREEN, NAVY, GREEN);
   await expect(page.getByRole('button', { name: /^Photo 5, analyzing/ })).toBeVisible();
   await expect(page.getByText('Analyzing… you can keep typing.')).toBeVisible();
   await expect(page.getByRole('list', { name: 'Colors' })).toContainText('Measured from photo');
+  await page.evaluate(() => (window.fakeAI.hold = false));
   await settled(page);
   const calls = await page.evaluate(() => window.fakeAI.calls);
   expect(calls).toHaveLength(5);

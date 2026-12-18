@@ -4,6 +4,7 @@ import { go, mockWeather, photo, start } from './helpers';
 test.beforeEach(async ({ page }) => mockWeather(page));
 
 test('500 items scroll, filter and restore position', async ({ page }, info) => {
+  test.slow(!!process.env.CI, 'seeding and scrolling 500 items is slow on a shared runner');
   await start(page);
   const base64 = (await photo(page, '#25365a', 'image/jpeg', 300, 400)).toString('base64');
   await page.evaluate((data) => new Promise<void>((resolve) => {
@@ -53,8 +54,12 @@ test('500 items scroll, filter and restore position', async ({ page }, info) => 
   await expect(tiles).toHaveCount(100);
   const filter = Date.now() - started;
   console.log(`PERF ${info.project.name}: frame median ${median.toFixed(1)}ms, p95 ${p95.toFixed(1)}ms, filter ${filter}ms`);
-  expect(median).toBeLessThan(40);
-  expect(filter).toBeLessThan(2000);
+  // Speed budgets only mean something on a machine that isn't shared. CI runners have measured 33–455 ms
+  // for the same code, so there the numbers are logged and not asserted.
+  if (!process.env.CI) {
+    expect(median).toBeLessThan(40);
+    expect(filter).toBeLessThan(2000);
+  }
 
   // Rows must not change size as they come into view: Safari doesn't compensate, so taps would miss.
   const height = () => page.evaluate(() => document.documentElement.scrollHeight);
