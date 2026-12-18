@@ -129,8 +129,10 @@ test('a server that is briefly busy is retried without the user noticing', async
     }
     return route.fallback();
   });
-  await nav(page, 'Closet');
-  await expect(page.getByRole('heading', { level: 1, name: 'Closet' })).toBeVisible();
+  // Load from scratch: after sign-up the closet may already be cached, or its request already sent.
+  await page.goto('/closet');
+  // The empty state needs the closet's contents, so it only shows once the retry has succeeded.
+  await expect(page.getByText('Your closet is empty')).toBeVisible();
   expect(refused).toBe(1);
 });
 
