@@ -1,0 +1,11 @@
+# What `gcloud builds submit` leaves out of the upload to Google Cloud Build.
+# Everything git ignores: node_modules, build output, .env files with secrets, closet exports.
+#!include:.gitignore
+
+.git
+.gitignore
+.gcloudignore
+.agents
+.claude
+.continue
+supabase/.temp

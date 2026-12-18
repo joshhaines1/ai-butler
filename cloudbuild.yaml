@@ -1,0 +1,13 @@
+# Builds the API image on Google Cloud Build and pushes it to Artifact Registry, so nothing is
+# built on your own machine. scripts/deploy-api.sh runs this; see docs/deploy-cloud-run.md.
+# The build runs from the repository root, which holds the shared domain package.
+
+substitutions:
+  _IMAGE: us-east4-docker.pkg.dev/${PROJECT_ID}/butler/api:manual
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: [build, -f, apps/api/Dockerfile, -t, '${_IMAGE}', .]
+
+images:
+  - ${_IMAGE}
