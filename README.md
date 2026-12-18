@@ -168,7 +168,7 @@ Three pieces, each on any host you like: a Supabase project, the API as a contai
 
 **Supabase.** Create a project, then apply the migrations with `supabase link --project-ref <ref>` and `supabase db push`. Under Authentication → URL Configuration, set the site URL and redirect URLs to the web app's address.
 
-**API.** Build the image from the repository root:
+**API.** To deploy to Google Cloud Run, run `scripts/deploy-api.sh`. [docs/deploy-cloud-run.md](docs/deploy-cloud-run.md) covers setup and troubleshooting. To run the container anywhere else, build the image from the repository root:
 
 ```sh
 docker build -f apps/api/Dockerfile -t butler-api .
