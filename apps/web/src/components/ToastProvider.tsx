@@ -19,7 +19,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!toast || held) return;
-    const timer = setTimeout(() => setToast(null), toast.action || toast.tone === 'error' ? 8000 : 3500);
+    // Clear only this toast: a new one can arrive after the timer fires but before React re-renders.
+    const timer = setTimeout(
+      () => setToast((current) => (current?.key === toast.key ? null : current)),
+      toast.action || toast.tone === 'error' ? 8000 : 3500,
+    );
     return () => clearTimeout(timer);
   }, [toast, held]);
 
