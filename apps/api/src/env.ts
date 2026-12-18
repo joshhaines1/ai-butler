@@ -12,8 +12,12 @@ const schema = z.object({
   SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
   BUTLER_AGENT: z.string().default('rules'),
   BUTLER_TAGGER: z.string().default('none'),
+  BUTLER_AGENT_MODEL: z.string().default('claude-sonnet-5-5'),
+  BUTLER_TAGGER_MODEL: z.string().default('claude-haiku-5-5'),
+  /** Needed when BUTLER_AGENT or BUTLER_TAGGER is 'claude'. A secret: keep it on the server. */
+  ANTHROPIC_API_KEY: z.string().optional().transform((v) => v || undefined),
   BUTLER_ALLOW_FAKE_AI: z.stringbool().default(false),
-  /** Per user, like "10/minute,200/day". Defaults in src/rateLimit.ts. */
+  /** Per user, like "10/minute,50/day". Defaults in src/rateLimit.ts. */
   BUTLER_RATE_SUGGEST: z.string().optional().transform((v) => (v ? parseLimits(v) : undefined)),
   BUTLER_RATE_TAG: z.string().optional().transform((v) => (v ? parseLimits(v) : undefined)),
   BUTLER_FAKE_TAGGER_DELAY_MS: z.coerce.number().int().min(0).max(60_000).default(1500),
