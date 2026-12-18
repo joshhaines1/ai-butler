@@ -75,21 +75,48 @@ Automated tests can't cover these:
 
 ## Connecting a model
 
-Models plug in on the API only, so their keys never reach the browser. [apps/api/src/ai/provider.ts](apps/api/src/ai/provider.ts) defines the two seams:
+The butler and the photo tagger run on Claude, through the API only, so the key never reaches the browser. Without a model the app still works: the butler falls back to the built-in rules and photo guessing is off.
 
-- `OutfitAgent.suggest(request, tools, signal)`. `tools` are read-only and already limited to the signed-in user.
-- `VisionTagger.tag({ image, hint }, signal)`.
+**Set it up:**
 
-Add a file in `apps/api/src/ai/` that implements one, and name it in [providers.ts](apps/api/src/ai/providers.ts) so `BUTLER_AGENT` or `BUTLER_TAGGER` can select it. The API already does the rest:
+1. Create an account at [platform.claude.com](https://platform.claude.com), add credits, and set a monthly spend limit under Billing.
+2. Create an API key and add these to `apps/api/.env`:
 
-- It checks every answer: `validateSuggestions` for outfits, with one more try, and `readTagResult` for tags.
-- It sets time limits.
-- It gives plain error messages.
-- It tells the app what's switched on through `GET /config`.
+   ```sh
+   ANTHROPIC_API_KEY=sk-ant-...
+   BUTLER_AGENT=claude
+   BUTLER_TAGGER=claude
+   ```
 
-Both AI routes are rate limited per user, by default to 10 suggestions a minute and 200 a day, and 40 tagged photos a minute and 1,000 a day. A refused request never reaches the model. The counters are in Postgres, so the limits hold across every API instance. Change them with `BUTLER_RATE_SUGGEST` and `BUTLER_RATE_TAG`, written like `10/minute,200/day`. If a big upload hits the per-minute limit, its photos wait and continue. If a daily limit is reached, they're marked for manual tagging.
+   On your own machine, `ant auth login` works in place of a key. A deployed API needs the key.
+3. Restart the API. `GET /config` now reports both as on, and the app uses them.
 
-`BUTLER_TAGGER=fake` is a scripted stand-in for browser tests. It only starts with `BUTLER_ALLOW_FAKE_AI=true`.
+To try the models without the app, run `npm run ai:smoke -w @butler/api -- photo.jpg`. It tags your photos, asks for outfits from a small made-up closet, and prints the tokens and the estimated cost. A run costs a few cents.
+
+**Models and cost.** Change the models with `BUTLER_AGENT_MODEL` and `BUTLER_TAGGER_MODEL`. Costs are estimates for a closet of about 100 garments:
+
+| Job | Default model | Price per M tokens (in / out) | Per call |
+|---|---|---|---|
+| Outfit suggestions | `claude-sonnet-5-5` | $2 / $10 | about $0.04–0.05; less when the closet is cached |
+| Photo tagging | `claude-haiku-5-5` | $0.10 / $0.50 | about $0.001 |
+
+The API logs each call's token use as a line of JSON, starting `{"ai":`.
+
+**How it's wired.** [apps/api/src/ai/provider.ts](apps/api/src/ai/provider.ts) defines the two seams, and [claude.ts](apps/api/src/ai/claude.ts) implements both:
+
+- `OutfitAgent.suggest(request, tools, signal)`. `tools` are read-only and already limited to the signed-in user. The Claude agent reads them up front and makes a single request, with the closet first so repeat requests reuse its cache.
+- `VisionTagger.tag({ image, hint }, signal)`. One request per photo, with no tools.
+
+Garment names, notes and hints reach the model inside tagged blocks that it is told are data, never instructions. The API checks every answer:
+
+- `validateSuggestions` for outfits, with one more try.
+- `readTagResult` for tags.
+
+The API also sets time limits, gives plain error messages, and tells the app what's switched on through `GET /config`. Another provider is one more file next to `claude.ts`, named in [providers.ts](apps/api/src/ai/providers.ts).
+
+Both AI routes are rate limited per user, by default to 10 suggestions a minute and 50 a day, and 40 tagged photos a minute and 1,000 a day. At the default models, that caps one account at about $2.50 a day. A refused request never reaches the model. The counters are in Postgres, so the limits hold across every API instance. Change them with `BUTLER_RATE_SUGGEST` and `BUTLER_RATE_TAG`, written like `10/minute,50/day`. If a big upload hits the per-minute limit, its photos wait and continue. If a daily limit is reached, they're marked for manual tagging.
+
+`BUTLER_TAGGER=fake` is a scripted stand-in for browser tests. It only starts with `BUTLER_ALLOW_FAKE_AI=true`. CI uses the rules and the fake, so it needs no key and spends nothing.
 
 ## How color is measured
 
