@@ -33,20 +33,26 @@ test('500 items scroll, filter and restore position', async ({ page }, info) => 
   await expect(tiles).toHaveCount(500);
   expect(await page.locator('main img').count(), 'photos load lazily').toBeLessThan(120);
 
+  // A starved CI runner can stop producing frames altogether, and then requestAnimationFrame never calls back.
+  // Stop waiting after 20 s and treat the missing frames as infinitely slow, so the test reports it instead of hanging.
   const frames = await page.evaluate(() => new Promise<number[]>((resolve) => {
     const times: number[] = [];
     let last = performance.now();
+    const finish = () => resolve([...times, ...Array<number>(120 - times.length).fill(Infinity)].sort((a, b) => a - b));
+    const deadline = setTimeout(finish, 20_000);
     const step = (now: number) => {
       times.push(now - last);
       last = now;
       window.scrollBy(0, 120);
       if (times.length < 120) requestAnimationFrame(step);
-      else resolve(times.sort((a, b) => a - b));
+      else { clearTimeout(deadline); finish(); }
     };
     requestAnimationFrame(step);
   }));
   const median = frames[60]!;
   const p95 = frames[114]!;
+  const stalled = frames.filter((t) => t === Infinity).length;
+  if (stalled) console.log(`PERF ${info.project.name}: the page stopped rendering, ${stalled} of 120 frames never came`);
 
   await page.evaluate(() => window.scrollTo(0, 0));
   const started = Date.now();

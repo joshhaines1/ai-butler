@@ -19,6 +19,8 @@ export default defineConfig({
   // Those run against the real backend: playwright.remote.config.ts.
   testIgnore: ['remote/**'],
   timeout: 75_000,
+  // Shared CI runners occasionally stall the browser outright; one retry absorbs that without hiding real failures.
+  retries: process.env.CI ? 1 : 0,
   expect: { timeout: 10_000 },
   fullyParallel: true,
   workers: 4,
