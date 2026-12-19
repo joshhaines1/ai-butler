@@ -77,7 +77,13 @@ get a second copy of the service.
 
 Every push to `main` that passes the tests runs two more jobs in
 [ci.yml](../.github/workflows/ci.yml): `migrate` (`supabase db push --db-url`) and then `deploy-api`, which
-runs this same script with `SKIP_SETUP=1`. Neither runs on pull requests or other branches.
+runs this same script with `SKIP_SETUP=1`. Neither runs on pull requests or other branches. `migrate`
+runs on every push, and does nothing when no migration is pending. `deploy-api` runs only when the push
+changed `apps/api`, `packages/domain`, the root `package*.json` or `tsconfig.base.json`,
+`cloudbuild.yaml` or the deploy script.
+
+To deploy the API regardless, or again after a failed deploy that a later web-only push didn't
+retry, open Actions → CI → **Run workflow** on `main`. It runs the tests, then both jobs.
 `scripts/deploy-api.sh` still works by hand.
 
 **Github settings** (Settings → Secrets and variables → Actions):
