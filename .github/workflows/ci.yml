@@ -121,8 +121,8 @@ jobs:
           version: latest
       - run: supabase link --project-ref "${{ vars.SUPABASE_PROJECT_REF }}"
       # Shows what will run, then runs it. A no-op when nothing is pending.
-      - run: supabase db push --dry-run
-      - run: supabase db push
+      - run: supabase db push --remote --dry-run
+      - run: supabase db push --remote
 
   deploy-api:
     name: Deploy API to Cloud Run

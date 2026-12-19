@@ -76,7 +76,7 @@ get a second copy of the service.
 ## Deploying from CI
 
 Every push to `main` that passes the tests runs two more jobs in
-[ci.yml](../.github/workflows/ci.yml): `migrate` (`supabase db push`) and then `deploy-api`, which
+[ci.yml](../.github/workflows/ci.yml): `migrate` (`supabase db push --remote`) and then `deploy-api`, which
 runs this same script with `SKIP_SETUP=1`. Neither runs on pull requests or other branches.
 `scripts/deploy-api.sh` still works by hand.
 
