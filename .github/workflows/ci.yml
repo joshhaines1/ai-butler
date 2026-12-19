@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Runs the whole pipeline on main, and always deploys the API. For redeploying after a failed
+  # deploy, because a later push that doesn't touch the API wouldn't deploy it again.
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -95,7 +98,7 @@ jobs:
   migrate:
     name: Apply database migrations
     needs: [checks, backend, e2e, docker]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     environment: production
     concurrency:
@@ -119,10 +122,38 @@ jobs:
       - run: supabase db push --db-url "$SUPABASE_DB_URL" --dry-run
       - run: supabase db push --db-url "$SUPABASE_DB_URL"
 
+  # Whether this push touched anything the API image is built from.
+  changes:
+    name: Detect API changes
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      api: ${{ steps.filter.outputs.api }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            api:
+              - 'apps/api/**'
+              - 'packages/domain/**'
+              - 'package.json'
+              - 'package-lock.json'
+              - 'tsconfig.base.json'
+              - 'cloudbuild.yaml'
+              - 'scripts/deploy-api.sh'
+
   deploy-api:
     name: Deploy API to Cloud Run
-    needs: migrate
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [migrate, changes]
+    # `changes` is skipped on a manual run, so the status check is spelled out: always deploy then,
+    # and on a push only when the API's files changed.
+    if: >-
+      ${{ !cancelled() && needs.migrate.result == 'success' && github.ref == 'refs/heads/main'
+      && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.api == 'true') }}
     runs-on: ubuntu-latest
     environment: production
     concurrency:
