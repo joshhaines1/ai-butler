@@ -76,7 +76,7 @@ get a second copy of the service.
 ## Deploying from CI
 
 Every push to `main` that passes the tests runs two more jobs in
-[ci.yml](../.github/workflows/ci.yml): `migrate` (`supabase db push --remote`) and then `deploy-api`, which
+[ci.yml](../.github/workflows/ci.yml): `migrate` (`supabase db push --db-url`) and then `deploy-api`, which
 runs this same script with `SKIP_SETUP=1`. Neither runs on pull requests or other branches.
 `scripts/deploy-api.sh` still works by hand.
 
@@ -84,9 +84,7 @@ runs this same script with `SKIP_SETUP=1`. Neither runs on pull requests or othe
 
 | Kind | Name | Value |
 | --- | --- | --- |
-| Variable | `SUPABASE_PROJECT_REF` | `qaxkkhpgxcmybtpcizhq` |
-| Secret | `SUPABASE_ACCESS_TOKEN` | Supabase → Account → Access Tokens |
-| Secret | `SUPABASE_DB_PASSWORD` | The project's database password |
+| Secret | `SUPABASE_DB_URL` | The same **session pooler** string as `DATABASE_URL` above (port 5432, with the password). It must be the pooler: Github's runners have no IPv6, and the direct database host is IPv6-only. |
 | Variable | `GCP_WORKLOAD_IDENTITY_PROVIDER` | `projects/<number>/locations/global/workloadIdentityPools/github/providers/github` |
 | Variable | `GCP_DEPLOY_SERVICE_ACCOUNT` | `github-deployer@ai-butler-518023.iam.gserviceaccount.com` |
 

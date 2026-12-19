@@ -104,25 +104,20 @@ jobs:
     permissions:
       contents: read
     env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      # The session pooler string (port 5432), like the API's DATABASE_URL. Runners have no IPv6,
+      # and the direct database host is IPv6-only, so this must be the pooler.
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
     steps:
       # Fail loudly rather than skip: a silently skipped migration job is how this went unnoticed.
       - name: Check configuration
-        run: |
-          missing=0
-          [ -n "${{ vars.SUPABASE_PROJECT_REF }}" ] || { echo "::error::Repository variable SUPABASE_PROJECT_REF is not set"; missing=1; }
-          [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "::error::Secret SUPABASE_ACCESS_TOKEN is not set"; missing=1; }
-          [ -n "$SUPABASE_DB_PASSWORD" ] || { echo "::error::Secret SUPABASE_DB_PASSWORD is not set"; missing=1; }
-          exit $missing
+        run: '[ -n "$SUPABASE_DB_URL" ] || { echo "::error::Secret SUPABASE_DB_URL is not set"; exit 1; }'
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
           version: latest
-      - run: supabase link --project-ref "${{ vars.SUPABASE_PROJECT_REF }}"
       # Shows what will run, then runs it. A no-op when nothing is pending.
-      - run: supabase db push --remote --dry-run
-      - run: supabase db push --remote
+      - run: supabase db push --db-url "$SUPABASE_DB_URL" --dry-run
+      - run: supabase db push --db-url "$SUPABASE_DB_URL"
 
   deploy-api:
     name: Deploy API to Cloud Run
