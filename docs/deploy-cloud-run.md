@@ -73,6 +73,51 @@ uncommitted changes, the script includes them and says so.
 `REGION=us-central1 scripts/deploy-api.sh`. Keep it the same from one deploy to the next, or you
 get a second copy of the service.
 
+## Deploying from CI
+
+Every push to `main` that passes the tests runs two more jobs in
+[ci.yml](../.github/workflows/ci.yml): `migrate` (`supabase db push`) and then `deploy-api`, which
+runs this same script with `SKIP_SETUP=1`. Neither runs on pull requests or other branches.
+`scripts/deploy-api.sh` still works by hand.
+
+**Github settings** (Settings → Secrets and variables → Actions):
+
+| Kind | Name | Value |
+| --- | --- | --- |
+| Variable | `SUPABASE_PROJECT_REF` | `qaxkkhpgxcmybtpcizhq` |
+| Secret | `SUPABASE_ACCESS_TOKEN` | Supabase → Account → Access Tokens |
+| Secret | `SUPABASE_DB_PASSWORD` | The project's database password |
+| Variable | `GCP_WORKLOAD_IDENTITY_PROVIDER` | `projects/<number>/locations/global/workloadIdentityPools/github/providers/github` |
+| Variable | `GCP_DEPLOY_SERVICE_ACCOUNT` | `github-deployer@ai-butler-518023.iam.gserviceaccount.com` |
+
+Then, under Settings → Environments → `production`, limit deployment branches to `main`.
+
+**Google Cloud, once.** Run the first deploy by hand first, so the one-time setup above has happened.
+
+```sh
+PROJECT=ai-butler-518023
+NUMBER=$(gcloud projects describe $PROJECT --format 'value(projectNumber)')
+REPO=joshhaines1/ai-butler
+
+gcloud iam service-accounts create github-deployer --project $PROJECT
+SA=github-deployer@$PROJECT.iam.gserviceaccount.com
+for role in run.admin cloudbuild.builds.editor serviceusage.serviceUsageConsumer storage.admin; do
+  gcloud projects add-iam-policy-binding $PROJECT --member serviceAccount:$SA --role roles/$role --condition None
+done
+# Cloud Run runs as the default compute account; the deployer must be allowed to act as it.
+gcloud iam service-accounts add-iam-policy-binding $NUMBER-compute@developer.gserviceaccount.com \
+  --member serviceAccount:$SA --role roles/iam.serviceAccountUser
+
+gcloud iam workload-identity-pools create github --project $PROJECT --location global
+gcloud iam workload-identity-pools providers create-oidc github --project $PROJECT --location global \
+  --workload-identity-pool github --issuer-uri https://token.actions.githubusercontent.com \
+  --attribute-mapping 'google.subject=assertion.sub,attribute.repository=assertion.repository' \
+  --attribute-condition "assertion.repository == '$REPO'"
+gcloud iam service-accounts add-iam-policy-binding $SA --project $PROJECT \
+  --role roles/iam.workloadIdentityUser \
+  --member "principalSet://iam.googleapis.com/projects/$NUMBER/locations/global/workloadIdentityPools/github/attribute.repository/$REPO"
+```
+
 ## After the first deploy
 
 - **Connect the web app.** Set `VITE_API_URL` to the address the script prints, then rebuild the

@@ -4,7 +4,8 @@
 #   scripts/deploy-api.sh
 #
 # Override the defaults with PROJECT_ID, REGION or SERVICE in the environment. Safe to run
-# again: the one-time setup steps skip what already exists.
+# again: the one-time setup steps skip what already exists. CI sets SKIP_SETUP=1 to skip them,
+# because its service account can't (and shouldn't) change IAM or enable APIs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -29,27 +30,31 @@ if [[ -n "$(git status --porcelain)" ]]; then
   echo "Note: uncommitted changes are included in this build."
 fi
 
-echo "==> One-time setup (skipped where already done)"
-gcloud services enable run.googleapis.com artifactregistry.googleapis.com \
-  cloudbuild.googleapis.com secretmanager.googleapis.com --project "$PROJECT_ID"
+if [[ "${SKIP_SETUP:-}" == 1 ]]; then
+  echo "==> Skipping one-time setup (SKIP_SETUP=1)"
+else
+  echo "==> One-time setup (skipped where already done)"
+  gcloud services enable run.googleapis.com artifactregistry.googleapis.com \
+    cloudbuild.googleapis.com secretmanager.googleapis.com --project "$PROJECT_ID"
 
-if ! gcloud artifacts repositories describe "$REPO" --location "$REGION" --project "$PROJECT_ID" >/dev/null 2>&1; then
-  gcloud artifacts repositories create "$REPO" --repository-format docker \
-    --location "$REGION" --project "$PROJECT_ID"
+  if ! gcloud artifacts repositories describe "$REPO" --location "$REGION" --project "$PROJECT_ID" >/dev/null 2>&1; then
+    gcloud artifacts repositories create "$REPO" --repository-format docker \
+      --location "$REGION" --project "$PROJECT_ID"
+  fi
+
+  # Cloud Build and Cloud Run both run as the default compute service account, which new projects
+  # create with no roles. Let it build (read the uploaded source, push images, write logs)...
+  PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format 'value(projectNumber)')"
+  RUNTIME_ACCOUNT="$PROJECT_NUMBER-compute@developer.gserviceaccount.com"
+  gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+    --member "serviceAccount:$RUNTIME_ACCOUNT" --role roles/cloudbuild.builds.builder \
+    --condition None >/dev/null
+  # ...and read the two secrets.
+  for secret in "${SECRETS[@]}"; do
+    gcloud secrets add-iam-policy-binding "$secret" --project "$PROJECT_ID" \
+      --member "serviceAccount:$RUNTIME_ACCOUNT" --role roles/secretmanager.secretAccessor >/dev/null
+  done
 fi
-
-# Cloud Build and Cloud Run both run as the default compute service account, which new projects
-# create with no roles. Let it build (read the uploaded source, push images, write logs)...
-PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format 'value(projectNumber)')"
-RUNTIME_ACCOUNT="$PROJECT_NUMBER-compute@developer.gserviceaccount.com"
-gcloud projects add-iam-policy-binding "$PROJECT_ID" \
-  --member "serviceAccount:$RUNTIME_ACCOUNT" --role roles/cloudbuild.builds.builder \
-  --condition None >/dev/null
-# ...and read the two secrets.
-for secret in "${SECRETS[@]}"; do
-  gcloud secrets add-iam-policy-binding "$secret" --project "$PROJECT_ID" \
-    --member "serviceAccount:$RUNTIME_ACCOUNT" --role roles/secretmanager.secretAccessor >/dev/null
-done
 
 echo "==> Building on Cloud Build"
 gcloud builds submit --project "$PROJECT_ID" --config cloudbuild.yaml \
