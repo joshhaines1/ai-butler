@@ -16,3 +16,6 @@ playwright-report
 .claude/skills/
 .continue/skills/
 skills-lock.json
+
+# Written by google-github-actions/auth in CI; keeps deploy-api.sh from reporting uncommitted changes.
+gha-creds-*.json
