@@ -48,7 +48,7 @@ jobs:
           cache: npm
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.7.0
       - run: supabase start -x "$SUPABASE_EXCLUDE"
       - run: npm ci
       # The remote suites run the production bundle, not the TypeScript source.
@@ -117,7 +117,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.7.0
       # Shows what will run, then runs it. A no-op when nothing is pending.
       - run: supabase db push --db-url "$SUPABASE_DB_URL" --dry-run
       - run: supabase db push --db-url "$SUPABASE_DB_URL"
