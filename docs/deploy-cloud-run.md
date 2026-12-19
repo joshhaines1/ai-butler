@@ -105,7 +105,7 @@ REPO=joshhaines1/ai-butler
 
 gcloud iam service-accounts create github-deployer --project $PROJECT
 SA=github-deployer@$PROJECT.iam.gserviceaccount.com
-for role in run.admin cloudbuild.builds.editor serviceusage.serviceUsageConsumer storage.admin; do
+for role in run.admin cloudbuild.builds.editor serviceusage.serviceUsageConsumer storage.admin artifactregistry.reader; do
   gcloud projects add-iam-policy-binding $PROJECT --member serviceAccount:$SA --role roles/$role --condition None
 done
 # Cloud Run runs as the default compute account; the deployer must be allowed to act as it.
